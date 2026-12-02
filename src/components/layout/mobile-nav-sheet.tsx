@@ -63,8 +63,8 @@ export default function MobileNavSheet({
                   onClick={close}
                   className={({ isActive }) =>
                     cn(
-                      "flex min-h-12 items-center rounded-md px-3 text-base font-semibold text-ink-900 hover:bg-forest-50",
-                      isActive && "bg-forest-50 text-forest-800",
+                      "flex min-h-12 items-center rounded-md px-3 text-base font-semibold hover:bg-forest-50",
+                      isActive ? "bg-forest-50 text-forest-800" : "text-ink-900",
                     )
                   }
                 >

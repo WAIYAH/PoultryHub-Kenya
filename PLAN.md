@@ -120,7 +120,7 @@ Every phase ends with a written summary that separates **what was verified** fro
   - **Mobile:**
     - The minimum width drops from 360 to **320 px** (NFR-COMP-2), fixing the shop toolbar overflow.
     - An automated responsive suite checks every page at 320, 360, 768 and 1280 px.
-  - **Performance:** Home LCP rechecked over HTTP/2 against NFR-PERF-1.
+  - **Performance:** Home LCP rechecked over HTTP/2 against NFR-PERF-1. tailwind-merge removed from the app bundle (ADR-019, P2B-16), saving 8.7 KB gzip on every public page and restoring headroom under the 170 KB budget after the React Router security upgrade.
 - **Exit criteria**
   - [ ] `pnpm audit` reports no high or critical advisories, and CI fails on new ones in production dependencies.
   - [ ] `pnpm check` and the full E2E suite pass, including the header, 404 and responsive specs.

@@ -41,8 +41,8 @@ export default function AccountLayout() {
                 end={item.end}
                 className={({ isActive }) =>
                   cn(
-                    "flex min-h-11 items-center rounded-full px-4 text-sm font-semibold text-ink-700 hover:bg-forest-50 lg:rounded-md",
-                    isActive && "bg-forest-100 text-forest-900",
+                    "flex min-h-11 items-center rounded-full px-4 text-sm font-semibold lg:rounded-md",
+                    isActive ? "bg-forest-100 text-forest-900" : "text-ink-700 hover:bg-forest-50",
                   )
                 }
               >

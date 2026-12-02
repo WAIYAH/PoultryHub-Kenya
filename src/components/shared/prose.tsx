@@ -2,7 +2,7 @@ import { Fragment, type ReactNode } from "react";
 import { Link } from "react-router";
 
 import type { MdBlock, MdInline } from "@/lib/markdown";
-import { cn } from "@/lib/utils";
+import { cn, withDefaults } from "@/lib/utils";
 
 const link = "font-semibold text-forest-700 underline underline-offset-4 hover:text-forest-900";
 
@@ -199,8 +199,8 @@ export function Prose({ blocks, className }: { blocks: MdBlock[]; className?: st
   return (
     <div
       className={cn(
-        "flex max-w-prose flex-col gap-4 text-base leading-relaxed text-ink-700",
-        className,
+        "flex flex-col gap-4 text-base leading-relaxed text-ink-700",
+        withDefaults("max-w-prose", className),
       )}
     >
       <Blocks nodes={blocks} />

@@ -284,7 +284,7 @@ Admin density: base 14 px for tables, 16 px for forms; row height 48 px; sticky 
 
 ### 9.6 Admin patterns (added 2026-12-02)
 
-Built in Phase 2C (ADR-016). Components live in `src/features/admin/components/`, never in `src/components/shared`, so they can't reach public bundles (R16). Screenshots of each template at 360, 768 and 1280 px are reviewed before the modules are built.
+Built in Phase 2C (ADR-016). Components live in `src/features/admin/components/`, never in `src/components/shared`, so they can't reach public bundles (R16). Class names follow ADR-019: no two utilities for the same property in one element (`cn()` doesn't merge), overridable defaults through `withDefaults()`, either/or state classes; the dev server's console flags any conflict. Screenshots of each template at 360, 768 and 1280 px are reviewed before the modules are built.
 
 **Page templates**
 

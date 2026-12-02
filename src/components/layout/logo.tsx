@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 
-import { cn } from "@/lib/utils";
+import { cn, withDefaults } from "@/lib/utils";
 
 /** Placeholder brand mark (egg + sprout) until the business supplies its logo (PLAN.md D2). */
 export function LogoMark({ className }: { className?: string }) {
@@ -9,7 +9,7 @@ export function LogoMark({ className }: { className?: string }) {
       viewBox="0 0 40 40"
       aria-hidden="true"
       focusable="false"
-      className={cn("size-10 shrink-0", className)}
+      className={cn("shrink-0", withDefaults("size-10", className))}
     >
       <circle cx="20" cy="20" r="20" fill="#064e3b" />
       <path

@@ -166,11 +166,11 @@ export function CartLineItem({
             </p>
           </div>
           <Button
-            variant="ghost"
+            variant="ghost-muted"
             size="icon-sm"
             aria-label={`Remove ${name} from cart`}
             onClick={() => removeItem(line.variantId)}
-            className="-mt-1 -mr-1 shrink-0 text-ink-600"
+            className="-mt-1 -mr-1 shrink-0"
           >
             <Trash2 aria-hidden="true" className="size-4" />
           </Button>

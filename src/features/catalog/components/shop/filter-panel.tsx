@@ -58,10 +58,10 @@ export function FilterPanel({
                   onClick={onNavigate}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex min-h-10 items-center justify-between rounded-md px-3 text-sm font-medium transition-colors",
+                    "flex min-h-10 items-center justify-between rounded-md px-3 text-sm transition-colors",
                     active
                       ? "bg-forest-100 font-semibold text-forest-900"
-                      : "text-ink-700 hover:bg-forest-50 hover:text-ink-900",
+                      : "font-medium text-ink-700 hover:bg-forest-50 hover:text-ink-900",
                   )}
                 >
                   {category.name}

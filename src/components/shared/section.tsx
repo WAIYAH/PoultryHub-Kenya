@@ -1,6 +1,6 @@
 import type { ComponentProps } from "react";
 
-import { cn } from "@/lib/utils";
+import { cn, withDefaults } from "@/lib/utils";
 
 const tones = {
   white: "bg-white",
@@ -20,7 +20,7 @@ export function Section({
   return (
     <section
       data-surface={tone === "forest" ? "dark" : undefined}
-      className={cn("py-14 sm:py-20 lg:py-24", tones[tone], className)}
+      className={cn(tones[tone], withDefaults("py-14 sm:py-20 lg:py-24", className))}
       {...props}
     />
   );

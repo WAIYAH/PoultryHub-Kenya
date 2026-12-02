@@ -20,7 +20,7 @@ export function EggsPromo({ promo }: { promo: HomeContent["eggsPromo"] }) {
         <Reveal>
           <div className="grid items-center gap-8 rounded-xl bg-earth-100 p-6 sm:p-10 lg:grid-cols-[1.1fr_0.9fr] lg:gap-14 lg:p-14">
             <div className="flex flex-col gap-5">
-              <Eyebrow className="bg-white text-earth-700">{promo.eyebrow}</Eyebrow>
+              <Eyebrow tone="white">{promo.eyebrow}</Eyebrow>
               <h2 className="text-h2 text-ink-900">{promo.title}</h2>
               <p className="text-lead text-ink-700">{promo.lead}</p>
               <ul className="grid grid-cols-2 gap-x-4 gap-y-3">

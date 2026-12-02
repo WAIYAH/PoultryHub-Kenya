@@ -87,8 +87,8 @@
 Findings behind each task: [PLAN §11.1](PLAN.md#111-audit-findings). Branch `phase/2b-hardening`.
 
 **Security**
-- [ ] **P2B-01** Upgrade `react-router`, `@react-router/dev` and `@react-router/node` together to the latest 8.x (≥ 8.5.1: two high advisories, route-matching DoS and turbo-stream prototype pollution). Read the release notes; rerun spikes S1–S3
-- [ ] **P2B-02** Fix the dev-tool advisories (`cross-spawn` critical, `undici` ×8, `minimatch`): upgrade `eslint` and `jsdom` first, else `overrides` in `pnpm-workspace.yaml`. Target: `pnpm audit` clean at moderate and above
+- [x] **P2B-01** Upgraded `react-router`, `@react-router/dev` and `@react-router/node` 8.4.0 → **8.5.3** (fixes two high advisories, route-matching DoS and turbo-stream prototype pollution; release notes read, no breaking changes; 8.5.0 deprecates the `viewTransition` props, which keep working in v8). Spikes S1–S3 pass in the E2E suite
+- [x] **P2B-02** Dev-tool advisories fixed without overrides: `eslint` 10.16.0, `typescript-eslint` 8.74.0 (its namespace-import check moved the shadcn primitives to `import type * as React`), `jsdom` 30.1.3, with `cross-spawn`, `minimatch` and `undici` re-resolved in range. **`pnpm audit`: no known vulnerabilities** (was 13: 1 critical, 7 high)
 - [ ] **P2B-03** CI: `pnpm audit --prod --audit-level high` fails the build, a full audit warns; `.github/dependabot.yml` (npm and GitHub Actions, weekly, grouped minor and patch) (NFR-SEC-8)
 - [ ] **P2B-04** `public/_headers` and `public/_redirects` (Cloudflare format): security headers and CSP from API_AND_INTEGRATIONS §14 (Supabase and Turnstile origins added in Phase 3), cache rules, `X-Robots-Tag: noindex` on private paths, `.data` files and the SPA shell (SEO-05)
 - [ ] **P2B-05** `scripts/serve-static.mjs` applies `_headers` and `_redirects`, so preview and E2E run with production headers; `e2e/headers.spec.ts` (headers present, no CSP violations on any template)
@@ -105,6 +105,8 @@ Findings behind each task: [PLAN §11.1](PLAN.md#111-audit-findings). Branch `ph
 - [ ] **P2B-12** Fix the 20 px overflow at 320 px on Shop and category pages (`shop-view.tsx`, Filters and Sort row); recheck every toolbar and form row at 320 px (NFR-COMP-2)
 - [ ] **P2B-13** `e2e/responsive.spec.ts` at 320, 360, 768 and 1280 px over every sitemap URL plus cart, checkout, auth, account and 404: no overflow, nothing clipped, controls ≥ 24 px; `mobile-320` Playwright project
 - [ ] **P2B-14** Recheck Home LCP over HTTP/2 (NFR-PERF-1); if over 2.5 s, investigate hero priority and modulepreload count; record the result
+
+- [x] **P2B-16** Remove tailwind-merge from the app bundle (ADR-019, decided 2026-12-02): the React Router upgrade put Home at the 170 KB budget. `cn()` becomes `clsx`; the 46 class conflicts found by a crawl are removed at the source (Button and Badge variants, either/or nav states, `withDefaults()` for overridable defaults, `max-*:hidden`); a dev-only console check keeps them out. Verified: 269 screenshots (every page, state, menu, drawer and dialog at 320, 360, 768 and 1280 px) are pixel-identical apart from image-loading noise and one intended fix (link-styled buttons built with `buttonVariants()` had carried two font sizes, so `lg` and `sm` rendered at 15 px; they now get 16 px and 14 px like `<Button>`); a dev-mode crawl reports 0 conflicts (with positive controls). **Home 170.0 → 161.7 KB**; every page −8.3 KB
 
 **Close-out**
 - [ ] **P2B-15** README status; Phase 2B summary (verified vs not tested); P2-18 walkthrough → 🔒 **your approval**
