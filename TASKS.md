@@ -80,7 +80,80 @@
   - **Lighthouse (mobile):** Accessibility and Best Practices 100, CLS ≤ 0.005. SEO 69 fails only `is-crawlable`, because staging's robots.txt blocks crawlers by design.
   - **Screenshots:** taken at all six widths. Fixed what they showed: the quote button overflowing its card at 360 px, Markdown tables being dropped, the cart's county and area selects being cut off, and egg and broiler FAQs showing on every product page.
   - **Performance:** the stylesheet was the last tag in `<head>`, after ~30 modulepreload links, so over HTTP/1.1 first paint waited behind the scripts. It now comes first (`precedence` in `root.tsx`). Medians of three runs: over the local HTTP/1.1 preview, Home 84, Shop 83, Product 86 (was 82, 83, 85). Over HTTP/2, as the production host serves it, Home 87, Shop 92, Product 96, with LCP 2.3–2.6 s on Shop and Product and 2.5–3.2 s on Home. The rest of the HTTP/1.1 gap is Lighthouse's simulation counting all ~165 KB of modulepreloaded JS before first paint. Lowering their priority cut simulated FCP but made LCP and blocking time worse, so it was dropped. Scores on this laptop swing by up to ±6 with its CPU speed. The "hero paints 900 ms late" lead is not about the hero. In headless Chrome on this laptop, the first frame reaches the screen 0.4–1.4 s after load, even with JavaScript blocked or animations off, and the delay swings with GPU flags and machine load. A plain HTML page shows a smaller delay (~120 ms). Not reproduced in Playwright (~150 ms); recheck on the staging host.
-- [ ] **P2-18** Phase 2 summary and demo walkthrough → 🔒 **your approval**
+- [ ] **P2-18** Phase 2 summary and demo walkthrough → 🔒 **your approval**. Taken at the end of Phase 2B (P2B-15), so the hardening fixes are included
+
+## Phase 2B: Hardening (security, SEO, mobile) 🔒
+
+Findings behind each task: [PLAN §11.1](PLAN.md#111-audit-findings). Branch `phase/2b-hardening`.
+
+**Security**
+- [ ] **P2B-01** Upgrade `react-router`, `@react-router/dev` and `@react-router/node` together to the latest 8.x (≥ 8.5.1: two high advisories, route-matching DoS and turbo-stream prototype pollution). Read the release notes; rerun spikes S1–S3
+- [ ] **P2B-02** Fix the dev-tool advisories (`cross-spawn` critical, `undici` ×8, `minimatch`): upgrade `eslint` and `jsdom` first, else `overrides` in `pnpm-workspace.yaml`. Target: `pnpm audit` clean at moderate and above
+- [ ] **P2B-03** CI: `pnpm audit --prod --audit-level high` fails the build, a full audit warns; `.github/dependabot.yml` (npm and GitHub Actions, weekly, grouped minor and patch) (NFR-SEC-8)
+- [ ] **P2B-04** `public/_headers` and `public/_redirects` (Cloudflare format): security headers and CSP from API_AND_INTEGRATIONS §14 (Supabase and Turnstile origins added in Phase 3), cache rules, `X-Robots-Tag: noindex` on private paths, `.data` files and the SPA shell (SEO-05)
+- [ ] **P2B-05** `scripts/serve-static.mjs` applies `_headers` and `_redirects`, so preview and E2E run with production headers; `e2e/headers.spec.ts` (headers present, no CSP violations on any template)
+
+**SEO**
+- [ ] **P2B-06** Real 404s (SEO-01): pre-render the 404 page to `404.html`; `_redirects` sends only client-only prefixes and `/products/*`, `/shop/*`, `/blog/*` to the SPA fallback; the preview server emulates it; the crawl E2E checks the status
+- [ ] **P2B-07** Product JSON-LD (SEO-02): `ProductGroup`/`hasVariant`, `brand` when supplied, `shippingDetails` from delivery zones, return policy only once reviewed. Check against Google's current merchant-listing docs
+- [ ] **P2B-08** `localBusinessJsonLd()` on Home and Contact, only with a supplied address, coordinates and hours (SEO-03); unit tests for both cases
+- [ ] **P2B-09** Sitemap (SEO-04): `lastmod` from updates, categories and policies included, image entries; production robots also disallow `/__spa-fallback.html`
+- [ ] **P2B-10** Touch icons (180/192/512 PNG from `favicon.svg` via sharp in `scripts/build-images.mjs`), `site.webmanifest`, `og:image` width and height (SEO-06)
+- [ ] **P2B-11** `e2e/seo.spec.ts`: ProductGroup and LocalBusiness shapes, every sitemap URL returns 200, unknown URLs return 404; unit test of the production `robots.txt`
+
+**Mobile & performance**
+- [ ] **P2B-12** Fix the 20 px overflow at 320 px on Shop and category pages (`shop-view.tsx`, Filters and Sort row); recheck every toolbar and form row at 320 px (NFR-COMP-2)
+- [ ] **P2B-13** `e2e/responsive.spec.ts` at 320, 360, 768 and 1280 px over every sitemap URL plus cart, checkout, auth, account and 404: no overflow, nothing clipped, controls ≥ 24 px; `mobile-320` Playwright project
+- [ ] **P2B-14** Recheck Home LCP over HTTP/2 (NFR-PERF-1); if over 2.5 s, investigate hero priority and modulepreload count; record the result
+
+**Close-out**
+- [ ] **P2B-15** README status; Phase 2B summary (verified vs not tested); P2-18 walkthrough → 🔒 **your approval**
+
+## Phase 2C: Admin dashboard on mock data 🔒
+
+Branch `phase/2c-admin`. One pull request per milestone. Design: [ARCHITECTURE ADR-016 to ADR-018](ARCHITECTURE.md#141-adr-log), [DATABASE §16](DATABASE.md#16-documents--analytics-added-2026-12-02), [DESIGN_SYSTEM §9.6](DESIGN_SYSTEM.md#96-admin-patterns-added-2026-12-02).
+
+**C1: Foundation**
+- [ ] **P2C-01** Admin contracts (`src/services/admin-contracts.ts`), `getAdminServices()` (`src/services/admin.ts`, lazy, imported only by admin code)
+- [ ] **P2C-02** Mock admin services (`src/services/mock/admin/*`) on `DemoState` v2 with a tested v1 → v2 migration (movements, notes, edits, documents, sequences, audit, team, notifications, funnel counts)
+- [ ] **P2C-03** Seeded SAMPLE history (~6 months of orders, payments and movements) in `src/mocks/fixtures/history.ts`, loaded only by the admin mock chunk
+- [ ] **P2C-04** Roles: `SessionUser.roles`, demo admin and staff accounts with demo sign-in shortcuts, `RequireRole` guard (UX only), staff navigation per ARCHITECTURE §6.2
+- [ ] **P2C-05** Bundle isolation: admin code only in `src/features/admin`; test that the common-chunk rule can't match it; budget script fails if a public page preloads admin, chart or table chunks (R16)
+- [ ] **P2C-06** Dependencies, versions checked on npm and pinned: `@tanstack/react-table`, `recharts`, `date-fns` + `@date-fns/tz`, `cmdk`
+- [ ] **P2C-07** UI kit: DataTable (URL state, selection, bulk bar, saved views, CSV, cards below 768 px), KpiCard, ChartCard (with table view), DateRangePicker (EAT presets, comparison), FilterBar, DetailLayout, FormSection, ConfirmDialog with reason, unsaved-changes guard, states
+- [ ] **P2C-08** Shell: topbar (search, notifications, profile, role badge, demo role switch), breadcrumbs, collapsible sidebar, command palette and shortcuts (ADM-01, ADM-29); page templates reviewed at 360, 768 and 1280 px
+
+**C2: Operations**
+- [ ] **P2C-09** Overview: DATABASE §15 KPIs with period comparison, sales trend, best sellers, recent activity, "needs attention" queue; no revenue for staff (ADM-02)
+- [ ] **P2C-10** Orders: list, filters, saved views, search; detail with timeline, notes, rider and ETA; transitions (BR-24); record payment; refund (admin, BR-22); cancel with stock release; bulk actions; CSV (ADM-06, ADM-30)
+- [ ] **P2C-11** Manual and phone orders with the normal pricing rules and an audited admin discount (ADM-19)
+- [ ] **P2C-12** Payments: list, detail, raw events (admin), review and unmatched queues, resolve actions, daily cash-up view (ADM-08)
+- [ ] **P2C-13** Inventory: overview, adjustments with reasons (restock, mortality, breakage, return, count correction), movement ledger, CSV (ADM-05)
+- [ ] **P2C-14** Customers: list, profile, orders, lifetime value, ban (ADM-07)
+- [ ] **P2C-15** Messages inbox and notifications (polling in mock mode) (ADM-13, ADM-17)
+
+**C3: Catalogue, website & administration**
+- [ ] **P2C-16** Products: create and edit, variants, specifications, Swahili keywords, SEO fields with Google and WhatsApp previews, images resized in the browser (480/960/1600 WebP, alt required, reorder), archive (ADM-03)
+- [ ] **P2C-17** Categories (reorder), promotions (with redemption stats), delivery zones, areas and pick-up points (ADM-04, ADM-09, ADM-10)
+- [ ] **P2C-18** Content blocks, FAQs, testimonials (consent), policies (last reviewed), blog editor with preview, scheduling and SEO fields (ADM-11, ADM-12)
+- [ ] **P2C-19** Settings, including KRA PIN, VAT flag (off; BR-40), document prefixes, invoice footer, payment instructions; team with last-admin protection; audit log viewer (ADM-15, ADM-16)
+
+**C4: Analytics & reports**
+- [ ] **P2C-20** Metric functions per DATABASE §15 in `src/services/mock/admin/metrics.ts`, with hand-computed fixture tests (the reference Phase 5 must match)
+- [ ] **P2C-21** Analytics tabs: sales, products, customers, payments, delivery, losses, promotions (ADM-20)
+- [ ] **P2C-22** Funnel: `src/lib/analytics.ts` `track()` (counts only, Global Privacy Control respected, < 1 KB), calls on product view, add to cart, checkout start and order placed; funnel tab (ADM-21, BR-39)
+- [ ] **P2C-23** Report catalogue with CSV (`src/lib/csv.ts`: BOM, formula-safe) and print/PDF layouts; monthly accountant pack (ADM-22)
+
+**C5: Documents**
+- [ ] **P2C-24** Document model and numbering: immutable snapshots, gapless per type per year, void only (BR-35 to BR-38); `DocumentFrame` with A4 and 80 mm print rules
+- [ ] **P2C-25** Receipts and invoices (ADM-23, ADM-24); checkout business-invoice section (CHK-08); documents on the order page and in the account (ORD-05)
+- [ ] **P2C-26** Quotations with conversion to an order (ADM-25)
+- [ ] **P2C-27** Credit notes on refund; delivery notes and packing slips (ADM-26, ADM-27)
+- [ ] **P2C-28** Document register: search, reprint, void with reason (ADM-28)
+
+**C6: Verification**
+- [ ] **P2C-29** Unit and component tests (metrics, numbering, CSV, EAT ranges, guards, migration, DataTable, DateRangePicker, KpiCard); E2E J8–J12 on mock data and J15–J19; Playwright PDF check of every document template; axe on every admin template; keyboard-only J9; screenshots at 360, 768 and 1280 px; public budgets unchanged
+- [ ] **P2C-30** Phase 2C summary and admin walkthrough → 🔒 **your approval**
 
 ## Phase 3: Supabase backend & authentication
 
@@ -96,6 +169,9 @@
 - [ ] **P3-10** Pre-render builds from Supabase (publishable key). The build fails loudly if Supabase is unreachable
 - [ ] **P3-11** `db.yml` CI workflow
 - [ ] **P3-12** Advisors clean and secret scan passing; Phase 3 summary
+- [ ] **P3-13** Roles in the session from `user_roles` (replaces the Phase 2C demo roles)
+- [ ] **P3-14** The `site_settings` document and tax columns (migration 6) and `analytics_daily` (migration 14) ([DATABASE §16](DATABASE.md#16-documents--analytics-added-2026-12-02)), with RLS and pgTAP tests
+- [ ] **P3-15** `record_event` RPC (anonymous, capped per request) and the Supabase `track()` transport; headers updated with the Supabase and Turnstile origins
 
 ## Phase 4: Orders, inventory, checkout & payments
 
@@ -111,8 +187,12 @@
 - [ ] **P4-10** Integration tests (oversell, idempotency, expiry, webhook suite) and pgTAP tests for order and payment functions
 - [ ] **P4-11** ⏳ Daraja sandbox round trip on staging *(needs sandbox credentials and deployed functions)*
 - [ ] **P4-12** Phase 4 summary, separating verified from unverified
+- [ ] **P4-13** ⏳ KRA eTIMS: decide the route (KRA system-to-system integration or a certified integrator) and build it *(after the accountant confirms obligations, BR-40)*
+- [ ] **P4-14** Migration 15 (`documents`, gapless numbering, immutability trigger) and the `orders` channel and billing columns, with RLS and pgTAP tests; issue receipts when a payment is applied and credit notes when a refund is recorded, in the same transaction; save the checkout billing details (CHK-08); PDF attachments in transactional emails (with P4-09)
 
-## Phase 5: Admin dashboard
+## Phase 5: Admin dashboard on real data
+
+> Re-scoped 2026-12-02: the screens are built in Phase 2C. Each task below now means the Supabase implementation of that module's admin contract, its SQL functions and RLS, and its permission tests.
 
 - [ ] **P5-01** Admin shell; guards (roles, plus `aal2` if approved); MFA enrol and verify screens
 - [ ] **P5-02** Overview: metrics (`admin_dashboard_summary`), charts, "needs attention" queues
@@ -127,12 +207,14 @@
 - [ ] **P5-11** Content (blocks, FAQs, testimonials with consent, policy pages with last-reviewed date), blog editor, site settings
 - [ ] **P5-12** Messages inbox and notifications
 - [ ] **P5-13** Reports with CSV export; team and roles; audit log viewer
-- [ ] **P5-14** Permission-matrix tests; E2E J2, J3, J8–J12; mobile admin review; Phase 5 summary
+- [ ] **P5-14** Permission-matrix tests; E2E J2, J3, J8–J12 and J15–J19 on the local stack; mobile admin review; Phase 5 summary
+- [ ] **P5-15** Analytics and report functions (`admin_*`), matching the Phase 2C metric tests on the same fixtures (ADM-20, ADM-22)
+- [ ] **P5-16** Document functions: issue, void and number allocation (`document_sequences` locked `FOR UPDATE`); quotations converted to orders; manual orders (ADM-19, ADM-23 to ADM-28)
 
 ## Phase 6: Integration, security & testing
 
 - [ ] **P6-01** Full E2E matrix against the local stack; Slow-4G checkout; link crawl
-- [ ] **P6-02** Security review ([TESTING §10](TESTING.md#10-pre-release-checklist)); evaluate a hash-based CSP
+- [ ] **P6-02** Security review ([TESTING §10](TESTING.md#10-pre-release-checklist)); evaluate a hash-based CSP; admin review (no document or order readable by changing an ID, formula-safe CSV, rate limits)
 - [ ] **P6-03** Accessibility audit: axe on every template, plus manual NVDA and TalkBack passes
 - [ ] **P6-04** Performance and SEO audit: budgets, Lighthouse, structured data, sitemap
 - [ ] **P6-05** ⏳ Decide on error monitoring and analytics (optional) *(you)*
@@ -147,3 +229,4 @@
 - [ ] **P7-05** Confirm backups and run a restore drill
 - [ ] **P7-06** Enter real content with the business; check that no `SAMPLE` content remains
 - [ ] **P7-07** Handover: README; runbooks (deploy, migrations, secret rotation, payment reconciliation, incidents, data-subject requests, admin recovery); troubleshooting; final checklist sign-off
+- [ ] **P7-08** ⏳ Search Console and Bing verification, sitemap submission, Rich Results Test on staging and production (SEO-07); Google Business Profile *(business, SEO-08)*

@@ -1,6 +1,7 @@
 # Requirements: PoultryHub Kenya
 
-> **Version:** 1.0 (approved 2026-10-13) · **Date:** 2026-10-13
+> **Version:** 1.1 (approved 2026-12-02; v1.0 approved 2026-10-13) · **Date:** 2026-12-02
+> **v1.1 changes** ([PLAN §11](PLAN.md#11-change-record-audit-and-scope-change-2026-12-02)): admin UI moved to Phase 2C (`2C / 5`); new ADM-19 to ADM-30 (manual orders, analytics, reports, documents); new FR-SEO section; CHK-08 and ORD-05; BR-35 to BR-40; NFR-COMP-2 now 320 px.
 > **Priority (MoSCoW):** **M** = Must · **S** = Should · **C** = Could · **W** = Won't for now (recorded so it isn't forgotten).
 > **Phase column:** `UI / backend`. For example, `2 / 4` means the screen is built on mock data in Phase 2 and becomes real in Phase 4 (see [PLAN.md](PLAN.md)).
 > Statements marked **[Assumption]** must be confirmed by the business (§9).
@@ -37,7 +38,7 @@
 - **Customer accounts:** sign-up, sign-in, password reset, profile, saved addresses, order history.
 - **Ordering:** guest checkout (approved, D4), with server-side pricing, stock and delivery rules.
 - **Payments:** M-Pesa STK Push via Daraja, plus configurable offline methods (pay on delivery, pay on collection, manual Paybill).
-- **Admin dashboard:** products, inventory, orders, customers, payments, delivery, promotions, content, blog, messages, reports, settings, team and audit log.
+- **Admin dashboard:** products, inventory, orders (including manual and phone orders), customers, payments, delivery, promotions, content, blog, messages, analytics, reports, business documents (receipts, invoices, quotations, credit notes, delivery notes), settings, team and audit log.
 - **Engineering:** security (RLS, roles, MFA for admins), SEO, accessibility, performance, testing, deployment and handover documentation.
 
 ### 3.2 Out of scope (unless re-approved)
@@ -52,7 +53,10 @@
 | SMS notifications and phone-OTP sign-in | Cost per SMS. Planned later via Africa's Talking (Supabase "Send SMS" hook) |
 | WhatsApp Business API automation | Cost and Meta verification. We use `wa.me` deep links |
 | Swahili localisation | English at launch. Strings are kept centralised so it can be added later |
-| KRA eTIMS integration | To confirm with an accountant (§8). Could be added via certified middleware |
+| KRA eTIMS integration | To confirm with an accountant (§8). Could be added via certified middleware. The document model reserves its fields (BR-40, P4-13) |
+| Credit accounts for business buyers (credit limits, pay-later invoices, statements, aging) | Not now (D9). Documents are issued for normal orders |
+| Visitor analytics (Cloudflare Web Analytics, Google Analytics) | Not now (D10). Only a counts-only shop funnel (ADM-21) |
+| `.xlsx` export and scheduled report emails | CSV and print/PDF first (ADM-22). Emails need the email provider (P4-09) |
 | Editing an order after it's placed | Cancel and re-order, or record a partial refund |
 | Live GPS delivery tracking | Status timeline with rider details instead |
 | Newsletter | Only once double opt-in, unsubscribe and a sending provider exist (FR-SITE-12) |
@@ -117,10 +121,12 @@
 | CHK-05 | Submission is idempotent. The button is locked while sending. These outcomes get clear recovery screens: `PRICE_CHANGED`, `INSUFFICIENT_STOCK`, `AREA_NOT_SERVED`, `TOO_MANY_OPEN_ORDERS` | M | 2 / 4 |
 | CHK-06 | Confirmation page: order number, summary, what happens next, payment panel (M-Pesa) or confirmation note (pay-later), a WhatsApp link quoting the order number, and a copyable tracking link | M | 2 / 4 |
 | CHK-07 | Guest tracking: a secret link (`/orders/PH001234?token=…`), plus a Track Order form (order number + phone) that shows **status only**, never personal data | M | 2 / 4 |
+| CHK-08 | An optional "I need a business invoice" section: company name and KRA PIN (validated format), saved on the order and printed on its invoice (ADM-24) | S | 2C / 4 |
 | ORD-01 | Order states and customer-facing labels follow [DATABASE §5](DATABASE.md#5-order-lifecycle). A timeline shows timestamps and rider or pick-up details | M | 2 / 4 |
 | ORD-02 | A customer can cancel their own order while it is *pending* | S | 2 / 4 |
 | ORD-03 | Order history and order details in the account area | M | 2 / 4 |
 | ORD-04 | Printable receipt and order summary | S | 2 / 4 |
+| ORD-05 | The order page and account show the order's issued documents (receipts, invoice, credit notes) as printable pages; guests reach them through the secret link only (BR-28) | S | 2C / 4 |
 
 ### 4.5 Payments (FR-PAY)
 
@@ -162,24 +168,51 @@
 
 | ID | Requirement | Pri | Phase |
 |---|---|---|---|
-| ADM-01 | Admin shell: collapsible sidebar (a sheet on mobile); top bar with search, notifications and profile; page titles and breadcrumbs; consistent tables and forms | M | 5 |
-| ADM-02 | Overview: total orders, orders awaiting processing, net paid revenue, pending payments, low and out-of-stock products, recent orders, best sellers, sales trend, recent activity. Date-range filter. **Everything comes from the database** (definitions in [DATABASE §15](DATABASE.md#15-metric-definitions)) | M | 5 |
-| ADM-03 | Products: list, search and filter. Create and edit details, category, variants (price, unit, minimum, step, maximum, low-stock threshold, availability dates), featured flag, specifications, Swahili keywords and SEO. Archive and restore. Images: upload, reorder, alt text. Per-product sales summary | M | 5 |
-| ADM-04 | Categories: create, edit and reorder | M | 5 |
-| ADM-05 | Inventory: stock overview, low-stock filter, adjustments with a reason (restock, mortality, damage, return, count correction) and a note, movement history with who made each change, CSV export | M | 5 |
-| ADM-06 | Orders: filter by date, status, payment status, method and fulfilment, and search by order number, phone or name. Detail view shows items, customer, address, payments and timeline. Validated status updates, internal notes, delivery details (rider, ETA), cancellation (releases stock), record payment, refund (admin only), print packing slip or receipt, CSV export | M | 5 |
-| ADM-07 | Customers (admin only): list and search, profile, order history and totals. Ban or unban an account through the Auth admin API | M (list) / S (ban) | 5 |
-| ADM-08 | Payments: list and filter; details (method, amount, reference, status, timestamps, related order, raw provider events for admins); queues for payments needing review and unmatched payments; resolve actions | M | 5 |
-| ADM-09 | Delivery: zones (fee, free-delivery threshold, minimum order, ETA, delivery days, cut-off time), areas (county + name), pick-up locations | M | 5 |
-| ADM-10 | Promotions: discount codes with validity dates, usage limits and minimum spend | S | 5 |
-| ADM-11 | Content: home blocks (hero, trust facts, about, eggs promotion, practices, call to action, announcement), About and Services blocks, FAQs, testimonials (consent required), policy pages, site settings (contact, hours, socials, payment methods, order settings) | M | 5 |
-| ADM-12 | Blog: drafts, publish and schedule; cover images; tags; SEO fields | S | 5 |
-| ADM-13 | Contact inbox with status (new, in progress, resolved, spam) | M | 5 |
-| ADM-14 | Reports: sales by day, week or month, and by product, category, payment method and fulfilment method; inventory and movement reports; CSV export | S | 5 |
-| ADM-15 | Team: invite staff, grant or revoke roles (admin only). The last admin cannot be removed | M | 5 |
-| ADM-16 | Audit log viewer (admin only) | S | 5 |
-| ADM-17 | Notifications: new orders (realtime), payments needing review, low stock, new messages | S | 5 |
+| ADM-01 | Admin shell: collapsible sidebar (a sheet on mobile); top bar with search, notifications and profile; page titles and breadcrumbs; consistent tables and forms | M | 2C / 5 |
+| ADM-02 | Overview: total orders, orders awaiting processing, net paid revenue, pending payments, low and out-of-stock products, recent orders, best sellers, sales trend, recent activity. Date-range filter. **Everything comes from the database** (definitions in [DATABASE §15](DATABASE.md#15-metric-definitions)) | M | 2C / 5 |
+| ADM-03 | Products: list, search and filter. Create and edit details, category, variants (price, unit, minimum, step, maximum, low-stock threshold, availability dates), featured flag, specifications, Swahili keywords and SEO. Archive and restore. Images: upload, reorder, alt text. Per-product sales summary | M | 2C / 5 |
+| ADM-04 | Categories: create, edit and reorder | M | 2C / 5 |
+| ADM-05 | Inventory: stock overview, low-stock filter, adjustments with a reason (restock, mortality, damage, return, count correction) and a note, movement history with who made each change, CSV export | M | 2C / 5 |
+| ADM-06 | Orders: filter by date, status, payment status, method and fulfilment, and search by order number, phone or name. Detail view shows items, customer, address, payments and timeline. Validated status updates, internal notes, delivery details (rider, ETA), cancellation (releases stock), record payment, refund (admin only), print packing slip or receipt, CSV export | M | 2C / 5 |
+| ADM-07 | Customers (admin only): list and search, profile, order history and totals. Ban or unban an account through the Auth admin API | M (list) / S (ban) | 2C / 5 |
+| ADM-08 | Payments: list and filter; details (method, amount, reference, status, timestamps, related order, raw provider events for admins); queues for payments needing review and unmatched payments; resolve actions | M | 2C / 5 |
+| ADM-09 | Delivery: zones (fee, free-delivery threshold, minimum order, ETA, delivery days, cut-off time), areas (county + name), pick-up locations | M | 2C / 5 |
+| ADM-10 | Promotions: discount codes with validity dates, usage limits and minimum spend | S | 2C / 5 |
+| ADM-11 | Content: home blocks (hero, trust facts, about, eggs promotion, practices, call to action, announcement), About and Services blocks, FAQs, testimonials (consent required), policy pages, site settings (contact, hours, socials, payment methods, order settings) | M | 2C / 5 |
+| ADM-12 | Blog: drafts, publish and schedule; cover images; tags; SEO fields | S | 2C / 5 |
+| ADM-13 | Contact inbox with status (new, in progress, resolved, spam) | M | 2C / 5 |
+| ADM-14 | Reports: sales by day, week or month, and by product, category, payment method and fulfilment method; inventory and movement reports; CSV export | S | 2C / 5 |
+| ADM-15 | Team: invite staff, grant or revoke roles (admin only). The last admin cannot be removed | M | 2C / 5 |
+| ADM-16 | Audit log viewer (admin only) | S | 2C / 5 |
+| ADM-17 | Notifications: new orders (realtime), payments needing review, low stock, new messages | S | 2C / 5 |
 | ADM-18 | MFA (TOTP) required for admin and staff accounts. Pending confirmation, recommended | S | 5 |
+| ADM-19 | Manual and phone orders: staff create an order for a WhatsApp, phone or walk-in customer, using normal catalogue pricing (BR-03), stock rules and delivery rules. An admin may add a discount with a required reason, which is audited | M | 2C / 5 |
+| ADM-20 | Analytics, each with a date range and comparison to the previous period: sales (trend; by category, product, payment method, fulfilment and zone; average order value), products (best sellers, slow movers, stock cover in days), customers (new vs returning, repeat rate, top customers, orders by county), payments (method mix, M-Pesa success and failure by result code, time to pay), delivery (by zone and area, delivery vs pick-up), losses (mortality and breakage by product and month), promotions (redemptions, discount given). Every chart has a table view | S | 2C / 5 |
+| ADM-21 | Shop funnel: daily counts of product views, add-to-cart, checkout started, orders placed and orders paid, with conversion rates. Counts only (BR-39) | S | 2C / 3 |
+| ADM-22 | Report catalogue: sales summary; sales by product, category, payment method and fulfilment/zone; daily cash-up; M-Pesa reconciliation; stock on hand; stock movements; losses; customers; promotions; documents register; tax summary (only under BR-40). Each report has a date range, a day/week/month grouping in EAT, a table and chart, **CSV export** (UTF-8 with BOM, formula-safe) and a **print/PDF layout**. A monthly accountant pack prints the key reports together | S | 2C / 5 |
+| ADM-23 | Receipts: one per recorded payment, showing the method and M-Pesa code or reference. Printable as A4 and 80 mm thermal | M | 2C / 4 |
+| ADM-24 | Invoices: for any confirmed order on request, and automatically when the customer gave business details (CHK-08). Shows seller details (including KRA PIN once supplied), buyer details, lines, totals, amount paid and balance due | S | 2C / 4 |
+| ADM-25 | Quotations (pro forma): built from catalogue prices with an optional admin discount and a valid-until date; printable and shareable by WhatsApp link; convert into an order after a fresh stock and price check | S | 2C / 5 |
+| ADM-26 | Credit notes: issued with every refund (BR-22), linked to the receipt or invoice they reduce (BR-38) | S | 2C / 4 |
+| ADM-27 | Delivery notes / packing slips: with or without prices, with a signature line | S | 2C / 5 |
+| ADM-28 | Document register: search and filter all documents, reprint, and void with a reason (admin only, audited) | S | 2C / 5 |
+| ADM-29 | Command palette (Ctrl/⌘+K) to jump to any order, customer, product or page and run quick actions, plus keyboard shortcuts with a help dialog | C | 2C / 5 |
+| ADM-30 | Saved views and bulk actions on lists (e.g., "Today's deliveries"; bulk status change and bulk printing) | S | 2C / 5 |
+
+### 4.9 SEO & discoverability (FR-SEO)
+
+These extend NFR-SEO-1. Nothing is fabricated: structured data uses only fields the business has supplied.
+
+| ID | Requirement | Pri | Phase |
+|---|---|---|---|
+| SEO-01 | Unknown URLs return a real **404** status with the custom 404 page. Only client-rendered prefixes and dynamic catalogue and blog paths fall back to the SPA shell with 200 | M | 2B / 7 |
+| SEO-02 | Product structured data: `ProductGroup` with `hasVariant` for multi-variant products; `brand` only when supplied; `shippingDetails` from the configured delivery zones; a return policy only once the returns policy has been reviewed | S | 2B / 3 |
+| SEO-03 | LocalBusiness structured data on Home and Contact, emitted only when the address, coordinates and hours have been supplied | S | 2B / 3 |
+| SEO-04 | Sitemap `lastmod` reflects real updates (products and posts by last update, categories by their latest product, policies by last review; none for static pages), with image entries for product and post images | S | 2B / 3 |
+| SEO-05 | `X-Robots-Tag: noindex` on private and client-only paths, `.data` files and the SPA shell | M | 2B / 7 |
+| SEO-06 | Touch icons (180, 192, 512 px PNG), a web manifest, and `og:image` dimensions | S | 2B / – |
+| SEO-07 | Google Search Console and Bing Webmaster Tools verified, sitemap submitted, Rich Results Test passing on product, blog and home templates | M | 7 |
+| SEO-08 | A Google Business Profile matching the site's name, address, phone and hours (business task) | S | 7 |
 
 ## 5. Business rules
 
@@ -235,13 +268,21 @@ These rules are authoritative. Each one is enforced **on the server** (SQL const
 - **BR-33:** Only admins can assign roles, through an audited function. No one can assign a role to themselves, and the last admin cannot be removed.
 - **BR-34:** Admin and staff actions require MFA (`aal2`), if approved (D-later / ADM-18).
 
+**Documents & analytics** (added 2026-12-02)
+- **BR-35:** An issued document (receipt, invoice, quotation, credit note, delivery note) is an immutable snapshot of the seller, buyer, lines, totals and payments at the moment of issue. Later changes to products, prices or settings never alter it.
+- **BR-36:** Document numbers are sequential and gapless per document type per calendar year in EAT (e.g., `INV-2026-00001`), allocated on the server inside the issuing transaction.
+- **BR-37:** Documents are never edited or deleted. An admin can void one with a reason; the void is audited and the number is never reused. Corrections are made with a credit note or a new document.
+- **BR-38:** A credit note references the receipt or invoice it reduces, and credit notes against one document never total more than that document.
+- **BR-39:** Shop analytics store daily counts only: no cookies, no identifiers, no IP addresses, and nothing is recorded when the browser sends Global Privacy Control.
+- **BR-40:** Documents show no VAT or other tax lines, and the system claims no tax or eTIMS compliance, until the accountant has confirmed the business's VAT status and invoicing obligations and an admin has turned the setting on (extends BR-01).
+
 ## 6. Non-functional requirements
 
 | ID | Requirement |
 |---|---|
 | **NFR-PERF-1** | Public pages (Home, Shop, Category, Product, Blog): LCP ≤ 2.5 s at p75 on a mid-range Android phone over 4G. In lab tests, a Lighthouse mobile Performance score of at least 85, aiming for 90 |
 | **NFR-PERF-2** | CLS ≤ 0.05 and INP ≤ 200 ms |
-| **NFR-PERF-3** | Public routes load ≤ 170 KB of JavaScript (gzipped) initially. Admin, chart and table code never loads on public routes |
+| **NFR-PERF-3** | Public routes load ≤ 170 KB of JavaScript (gzipped) initially. Admin, chart and table code never loads on public routes, enforced by the bundle-budget script. The funnel tracker adds under 1 KB |
 | **NFR-PERF-4** | Images use responsive `srcset` and lazy-load below the fold. The hero is ≤ 150 KB at 1280 px; card images ≤ 40 KB at 480 px |
 | **NFR-PERF-5** | Catalogue queries take ≤ 300 ms on the server at p95 for up to 500 products. Public data is cached (pre-rendered on the CDN, plus query caching) |
 | **NFR-REL-1** | Placing an order is safe to retry (idempotency key), so a dropped network never creates a duplicate order |
@@ -255,7 +296,7 @@ These rules are authoritative. Each one is enforced **on the server** (SQL const
 | **NFR-SEC-5** | Security headers and a CSP on the static host. Content is rendered from Markdown with **no raw HTML** |
 | **NFR-SEC-6** | Abuse controls: Turnstile on guest checkout, contact, order lookup and auth; a cap on open orders per phone; stock-hold expiry |
 | **NFR-SEC-7** | Append-only audit logs for privileged actions |
-| **NFR-SEC-8** | Dependency audit and secret scanning in CI |
+| **NFR-SEC-8** | Dependency audit and secret scanning in CI. Known high or critical advisories in production dependencies fail the build; Dependabot proposes updates weekly |
 | **NFR-PRIV-1** | Collect only what is needed: name, phone, optional email, delivery details |
 | **NFR-PRIV-2** | Retention schedule enforced by a daily job ([DATABASE §12](DATABASE.md#12-deletion-archival--retention)) |
 | **NFR-PRIV-3** | Requests to access, correct or delete personal data are handled through a documented admin procedure |
@@ -265,7 +306,7 @@ These rules are authoritative. Each one is enforced **on the server** (SQL const
 | **NFR-A11Y-2** | Fully keyboard operable, with visible focus. Targets are at least 24 px, and primary actions at least 44 px |
 | **NFR-A11Y-3** | `prefers-reduced-motion` is respected. No content is hidden behind animations |
 | **NFR-COMP-1** | Latest 2 versions of Chrome, Edge, Firefox and Safari; Chrome and Samsung Internet on Android 10+; iOS Safari 16+ |
-| **NFR-COMP-2** | Minimum width 360 px with no horizontal scrolling |
+| **NFR-COMP-2** | Minimum width **320 px** (changed from 360 px on 2026-12-02) with no horizontal scrolling, checked automatically at 320, 360, 768 and 1280 px |
 | **NFR-COMP-3** | Pre-rendered pages are readable without JavaScript (e.g., proxy browsers). Cart and checkout require JavaScript and say so |
 | **NFR-MAINT-1** | TypeScript strict mode. Lint and format are clean. Any `any` must be justified |
 | **NFR-MAINT-2** | Database changes go through migrations only. Generated types are committed |
@@ -349,6 +390,8 @@ Placeholders are used until each item arrives. **Bold** items block launch.
 9. Testimonials with written consent (name, descriptor, photo consent)
 10. **Policies:** returns and refunds (broken eggs on delivery? chicks dead on arrival?), cancellations, delivery terms
 11. **Who the admin and staff users are** (at least 2 admins)
+12. **KRA PIN, VAT status and invoicing obligations** (eTIMS), confirmed by the accountant, before real documents are issued (BR-40)
+13. Legal business name and any registration details to print on invoices and receipts
 
 ## 11. Glossary
 

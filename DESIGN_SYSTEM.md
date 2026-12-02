@@ -282,6 +282,34 @@ Built on shadcn/ui (Radix). All interactive components have hover, active, **foc
 
 Admin density: base 14 px for tables, 16 px for forms; row height 48 px; sticky table headers; primary page actions top-right on desktop, sticky bottom bar on mobile.
 
+### 9.6 Admin patterns (added 2026-12-02)
+
+Built in Phase 2C (ADR-016). Components live in `src/features/admin/components/`, never in `src/components/shared`, so they can't reach public bundles (R16). Screenshots of each template at 360, 768 and 1280 px are reviewed before the modules are built.
+
+**Page templates**
+
+| Template | Structure | Mobile (< 768 px) |
+|---|---|---|
+| **Dashboard** | Page title and DateRangePicker → KPI row (4 per row desktop, 2 tablet) → "Needs attention" list → charts in a 2-column grid → recent activity | KPIs 2 per row; charts full width; "Needs attention" first |
+| **List** | Title, count and primary action → saved-view tabs → FilterBar with removable chips → DataTable → pagination | Filters in a bottom sheet; rows become cards showing the 3–4 most useful fields; bulk bar sticks to the bottom |
+| **Detail** | DetailHeader (number, status badge, key facts, actions) → tabs or sections → side panel (customer, payment, timeline) | Side panel moves below the main content; actions in a sticky bottom bar |
+| **Form** | FormSections with a heading and help text → sticky save bar showing unsaved changes | One column; save bar at the bottom |
+| **Document** | DocumentFrame: business block, document title and number, buyer block, line table, totals, payments, footer | Print view only; on screen it scales to fit with a Print / Save as PDF button |
+
+**Additional components:** **CommandPalette** (`cmdk`; Ctrl/⌘+K or `/`; results grouped as Pages, Orders, Customers, Products, Actions) · **KeyboardShortcutsDialog** (`?`) · **NotificationBell** (count badge; list grouped by type) · **DateRangePicker** (EAT presets: today, 7 days, 30 days, this month, last month, quarter, year to date, custom; "compare with previous period" toggle) · **SavedViewTabs** · **BulkActionBar** · **DetailLayout** · **FormSection** · **UnsavedChangesGuard** · **ReasonDialog** (ConfirmDialog with a required reason, for voids, refunds and discounts) · **SeoPreview** (Google result and WhatsApp link card) · **DocumentFrame** · **RoleBadge** · **DemoRoleSwitch** (demo builds only).
+
+**Data visualisation**
+- Charts follow the dataviz guidance: one message per chart, direct labels over legends where possible, no 3D, no dual axes.
+- Series colours come from the brand tokens (forest for the primary series, gold for the comparison period, neutral ink for context). Status colours are never the only signal: every chart has a **table view** toggle and a text summary.
+- Money axes show `KSh` with thousands separators and no decimals; dates use EAT and the `13 Oct 2026` format.
+- KpiCard: label, value, delta against the comparison period (arrow plus text, e.g., "▲ 12% vs previous 30 days"), optional sparkline. Staff never see money KPIs (ARCHITECTURE §6.2).
+
+**Documents**
+- **A4:** 15 mm margins, Plus Jakarta Sans, ink-900 on white (no backgrounds, so it prints on any printer), the business logo or wordmark at most 32 mm wide.
+- **80 mm thermal receipt:** a single column 72 mm wide, tabular figures for amounts, no images except an optional monochrome logo.
+- Every document shows its type, number, issue date (EAT), and the "VOID" watermark when voided. No tax lines unless BR-40 allows them.
+- Print CSS reuses the `[data-print-area]` rules in `src/styles/app.css`.
+
 ## 10. Page patterns
 
 ### 10.1 Home page blueprint

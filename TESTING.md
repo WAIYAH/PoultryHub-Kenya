@@ -155,14 +155,24 @@ Scripts are added **only when the tool and config exist**, so there are no dead 
 | J10 | **Admin inventory:** a mortality adjustment requires a note → ledger entry → storefront availability updates |
 | J11 | **Permissions:** staff blocked from settings, refunds and team; customers see access-denied at `/admin`; direct API calls (`page.request`) rejected |
 | J12 | **Content:** admin publishes an FAQ and a testimonial (consent required) → both visible on the home page |
-| J13 | **Layout:** 360 px, no horizontal scroll on any template (`scrollWidth` assertion); menu focus trap |
+| J13 | **Layout:** ~~360 px~~ **320 px from Phase 2B**, no horizontal scroll on any template (`scrollWidth` assertion); menu focus trap |
 | J14 | **States:** forced empty, error and slow responses show the correct copy, and retry works |
+| J15 | **Phone order:** staff create a manual order → confirm → dispatch → record pay on delivery → a receipt is issued and prints (ADM-19, ADM-23) |
+| J16 | **Business invoice and refund:** a checkout with company name and KRA PIN → invoice issued → admin refunds part → credit note issued, linked, and capped at the invoice total → both appear in the register (ADM-24, ADM-26, BR-38) |
+| J17 | **Quotation:** staff build a quotation → print and share → convert to an order after a stock and price check → the quotation shows the order (ADM-25) |
+| J18 | **Report export:** run the sales and cash-up reports for a fixed range → CSV downloads with a BOM, ISO dates, numeric amounts and formula-safe text, and totals match the screen (ADM-22) |
+| J19 | **Staff limits:** the demo staff user sees no revenue, refunds, settings, team, customers or void actions, and direct navigation to them shows access denied (ARCHITECTURE §6.2) |
+| Responsive | From Phase 2B: every sitemap URL plus cart, checkout (with an item), auth, account and 404, at 320, 360, 768 and 1280 px: no overflow, nothing clipped, buttons and inputs ≥ 24 px. Admin templates join it in Phase 2C |
+| Headers | From Phase 2B: the preview server applies `public/_headers` and `_redirects`; every template has the security headers and logs no CSP violations; private paths carry `X-Robots-Tag: noindex`; unknown URLs return 404 |
+| Documents | From Phase 2C: each document template renders through Playwright `page.pdf()` to one A4 page for up to 15 lines, and the receipt fits 80 mm |
 | Crawl | Visit every internal link from the navigation and the sitemap: no 404s and no console errors |
+
+Phase 2C runs J8–J12 and J15–J19 against the mock admin services; Phase 5 runs them again against the local Supabase stack, where J11 also makes direct API calls.
 
 ### 6.6 Accessibility
 
 - axe on every template, with **zero serious or critical** violations.
-- Keyboard-only runs of J1 and J8.
+- Keyboard-only runs of J1, J8 and J9 (the admin order flow, including the command palette).
 - Screen-reader spot checks at every gate: NVDA + Chrome/Firefox (Windows) and TalkBack (Android).
 - Reduced-motion emulation: no animation, and all content visible.
 - At 200 % zoom and with text-only zoom, no content is lost.
@@ -232,7 +242,9 @@ Prices and fees below are **sample values** for the test only.
 - [ ] Mock payment endpoint returns 404 in production; the production build uses `VITE_DATA_SOURCE=supabase`.
 - [ ] Turnstile active on auth, guest checkout, contact and track-order.
 - [ ] Security headers and CSP verified on the deployed site.
-- [ ] `pnpm audit`: no high or critical issues (or documented exceptions).
+- [ ] `pnpm audit`: no high or critical issues (or documented exceptions). CI fails on new ones in production dependencies (Phase 2B).
+- [ ] Admin review: no order, document or customer record readable by changing an ID in a request; CSV exports neutralise values starting with `=`, `+`, `-` or `@`; `record_event` capped.
+- [ ] Documents: numbering gapless per type and year on the production database; no tax lines unless the accountant's confirmation is recorded (BR-40).
 - [ ] Admin MFA enforced (if approved); at least 2 admins; last-admin protection tested.
 - [ ] Production webhook secret is fresh; reconciliation cron running.
 
@@ -249,7 +261,8 @@ Prices and fees below are **sample values** for the test only.
 **Content & SEO**
 - [ ] No `SAMPLE`, placeholder or "lorem" content remains (automated grep, plus placeholder phone numbers).
 - [ ] Real photos with alt text and credits; no unverified claims.
-- [ ] Sitemap, robots, canonical URLs and structured data validated; sitemap submitted to Google Search Console.
+- [ ] Sitemap, robots, canonical URLs and structured data validated; sitemap submitted to Google Search Console and Bing; Rich Results Test passes on product, blog and home (SEO-07).
+- [ ] Unknown URLs return 404 on the deployed host; private paths send `X-Robots-Tag: noindex` (SEO-01, SEO-05).
 
 **Quality**
 - [ ] All CI workflows green; full E2E matrix green; Lighthouse thresholds met.

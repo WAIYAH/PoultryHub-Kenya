@@ -419,6 +419,8 @@ See [DATABASE §11](DATABASE.md#11-triggers--scheduled-jobs).
 
 **Rewrites (SPA fallback).** Serve real files first; otherwise rewrite to `/__spa-fallback.html` with status 200. Example (Cloudflare/Netlify-style `_redirects`): `/*  /__spa-fallback.html  200`. Phase 1 spike S1 confirms the exact rule for the chosen host.
 
+**Revised 2026-12-02 (Phase 2B, SEO-01):** a catch-all 200 rewrite turns every mistyped or removed URL into a soft 404. Instead, only the client-only prefixes (`/search`, `/cart`, `/checkout`, `/orders/*`, `/auth/*`, `/account/*`, `/admin/*`, `/access-denied`) and the dynamic paths `/products/*`, `/shop/*` and `/blog/*` are rewritten to `/__spa-fallback.html` with 200. Everything else gets the pre-rendered `404.html` with a 404 status. The rules ship in the repo as `public/_headers` and `public/_redirects` (Cloudflare format, supported by Pages and Workers static assets; confirm at P7-02), and `scripts/serve-static.mjs` applies them, so `pnpm preview` and every E2E run use them. The headers below also add `X-Robots-Tag: noindex` on those private paths, `/*.data` and `/__spa-fallback.html` (SEO-05).
+
 **Caching**
 
 | Path | Header |
@@ -453,8 +455,9 @@ Content-Security-Policy: default-src 'self';
 |---|---|---|
 | Africa's Talking SMS | Order status SMS; phone-OTP sign-in via Supabase **Send SMS hook** | Per-SMS cost; needs sender ID registration |
 | Sentry (or similar) | Frontend and function error monitoring | PII scrubbing required; DPA disclosure |
-| Cloudflare Web Analytics | Cookieless traffic analytics | Free; no consent banner needed for cookieless analytics (confirm in legal review) |
-| KRA eTIMS | E-invoices | Via certified middleware or API, pending accountant's advice |
+| Cloudflare Web Analytics | Cookieless traffic analytics | Free; no consent banner needed for cookieless analytics (confirm in legal review). **Not adopted for now (D10):** the counts-only shop funnel (ADR-018) covers conversion; this can be added later for visitor numbers |
+| Shop funnel (built in) | Conversion counts for the admin (ADM-21) | `track()` in `src/lib/analytics.ts` → `record_event` RPC (Phase 3) → `analytics_daily`. Sent with `fetch(…, { keepalive: true })`, because `sendBeacon` can't carry the `apikey` header; fire-and-forget, never blocks the page. Counts only, no identifiers, skipped under Global Privacy Control (BR-39). Goes to the Supabase URL already allowed in `connect-src` |
+| KRA eTIMS | E-invoices | Via KRA's system-to-system integration or a certified integrator, pending the accountant's advice (P4-13, BR-40). The `documents` table reserves the eTIMS invoice number, QR link and submission time ([DATABASE §16.2](DATABASE.md#162-documents-migration-15-phase-4)) |
 | Daraja C2B (register URL) | Automatic matching of manual Paybill payments (BillRefNumber = order number) | Removes manual verification; same webhook security model |
 | WhatsApp Business Platform | Automated order notifications | Meta verification and per-conversation pricing |
 

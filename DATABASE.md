@@ -483,6 +483,7 @@ Key indexes:
 | Payments | `mpesa_stk_enabled`, `mpesa_paybill_enabled`, `pay_on_delivery_enabled`, `pay_on_collection_enabled`, `mpesa_paybill_display` (e.g., "Paybill 000000, Account: your order number"), `pay_on_delivery_max_minor` |
 | Orders | `unpaid_order_hold_minutes` (5–120, default 30), `max_open_unpaid_orders_per_phone` (default 3), `show_low_stock_counts` |
 | SEO | `default_seo_description`, `default_og_image_path` |
+| Documents & tax | `kra_pin`, `vat_registered`, `tax_confirmed_at`, `tax_confirmed_by`, `document_prefixes`, `invoice_footer`, `quotation_validity_days` (added 2026-12-02, [§16.1](#161-new-columns-on-existing-tables)) |
 | Audit | `updated_at`, `updated_by` |
 
 **`content_blocks`**: editable marketing content, validated per key by Zod schemas in the app.
@@ -866,6 +867,8 @@ Retention periods are proposals pending legal and accounting confirmation (REQUI
 | 11 | `…_payments.sql` | `payments`, `payment_events`, `refunds`, payment functions, RLS | 4 |
 | 12 | `…_jobs.sql` | pg_cron schedules (they read Vault secrets) | 4 |
 | 13 | `…_admin_reporting.sql` | Dashboard and report functions, admin RPCs, Realtime publication for `orders` | 5 |
+| 14 | `…_analytics.sql` | Shop funnel counters ([§16.3](#163-analytics_daily-migration-14-phase-3)) | 3 |
+| 15 | `…_documents.sql` | Business documents ([§16.2](#162-documents-migration-15-phase-4)) | 4 |
 
 **Commands** (scripts defined in Phase 1/3):
 
@@ -898,3 +901,117 @@ All metrics exclude `environment <> 'production'` payments and use EAT day bound
 | **Sales trend** | Daily net paid revenue and orders placed |
 | **Recent activity** | Latest `order_events` (non-internal for staff) and `audit_logs` (admin) |
 | **Needs attention** | Payments with `review_status = 'needs_review'`, unmatched `payment_events`, orders with `needs_review`, `contact_messages` with status `new` |
+
+## 16. Documents & analytics (added 2026-12-02)
+
+Business documents (ADM-23 to ADM-28, BR-35 to BR-38, BR-40) and the counts-only shop funnel (ADM-21, BR-39). The design decisions are ARCHITECTURE ADR-017 and ADR-018. The Phase 2C mock services use the same shapes.
+
+### 16.1 New columns on existing tables
+
+**`site_settings`** (migration 6, Phase 3): all public-safe, like the rest of the row.
+
+| Column | Type | Notes |
+|---|---|---|
+| `kra_pin` | text | nullable. `CHECK (kra_pin ~ '^[AP][0-9]{9}[A-Z]$')`, the usual KRA PIN format; confirm with the accountant |
+| `vat_registered` | boolean | default `false`. While false, documents carry no tax lines (BR-40) |
+| `tax_confirmed_at`, `tax_confirmed_by` | timestamptz, uuid | Set when an admin records the accountant's confirmation. `vat_registered` can't be true without them (CHECK) |
+| `document_prefixes` | jsonb | default `{"receipt":"RCT","invoice":"INV","quotation":"QUO","credit_note":"CN","delivery_note":"DN"}` |
+| `invoice_footer` | text | ≤ 500. Payment instructions or a thank-you note |
+| `quotation_validity_days` | smallint | 1–90, default 14 |
+
+**`orders`** (migration 10, Phase 4)
+
+| Column | Type | Notes |
+|---|---|---|
+| `channel` | `order_channel` | `web`, `phone`, `whatsapp`, `walk_in`; default `web` (ADM-19) |
+| `created_by` | uuid | FK → `profiles(id)` on delete set null. Staff member who created a manual order |
+| `admin_discount_reason` | text | Required when an admin discount is applied to a manual order or quotation (audited) |
+| `invoice_requested` | boolean | default `false` (CHK-08) |
+| `billing_company_name` | text | nullable, ≤ 120 |
+| `billing_kra_pin` | text | nullable, same format check as `site_settings.kra_pin` |
+
+### 16.2 `documents` (migration 15, Phase 4)
+
+| Column | Type | Constraints / notes |
+|---|---|---|
+| `id` | uuid | PK |
+| `doc_type` | `document_type` | `receipt`, `invoice`, `quotation`, `credit_note`, `delivery_note` |
+| `number` | text | **unique**. Prefix, EAT year and sequence, e.g. `INV-2026-00001` (BR-36) |
+| `sequence_year`, `sequence_number` | smallint, integer | unique `(doc_type, sequence_year, sequence_number)` |
+| `status` | `document_status` | `issued` or `void` |
+| `order_id` | uuid | FK → `orders` on delete restrict. Null only for an unconverted quotation |
+| `payment_id` | uuid | FK → `payments`. Required for receipts |
+| `refund_id` | uuid | FK → `refunds`. Required for credit notes |
+| `source_document_id` | uuid | FK → `documents`. The receipt or invoice a credit note reduces (BR-38) |
+| `customer_id` | uuid | FK → `profiles` on delete set null. Drives customer read access |
+| `total_minor` | bigint | `>= 0`. Copied from the snapshot for the register and the BR-38 check |
+| `currency` | char(3) | `'KES'` |
+| `snapshot` | jsonb | not null. Seller (from settings), buyer, lines, totals, payments, notes, as at issue (BR-35). Shape versioned by `snapshot_version` and validated by the app's Zod schema |
+| `snapshot_version` | smallint | default 1 |
+| `valid_until` | date | Quotations only |
+| `converted_order_id` | uuid | FK → `orders`. Set once when a quotation becomes an order |
+| `etims_invoice_number`, `etims_qr_url`, `etims_submitted_at` | text, text, timestamptz | **Reserved**, always null until P4-13 (BR-40) |
+| `issued_at`, `issued_by` | timestamptz, uuid | `issued_by` is null for documents issued automatically by payment functions |
+| `voided_at`, `voided_by`, `void_reason` | timestamptz, uuid, text | All set together, admin only (BR-37) |
+
+**Integrity**
+- **Immutability (BR-35, BR-37):** a trigger rejects `DELETE`, and rejects any `UPDATE` except setting the void columns once, `converted_order_id` once, or the reserved eTIMS columns.
+- **Gapless numbering (BR-36):** `private.document_sequences (doc_type, year, next_number)` lives in the private schema. `private.next_document_number(doc_type)` takes the row `FOR UPDATE` and increments it inside the issuing transaction, so a rolled-back issue releases nothing and leaves no gap.
+- **Credit limit (BR-38):** `issue_credit_note` locks the source document and checks that Σ non-void credit notes against it, plus the new one, is ≤ its `total_minor`.
+- **Automatic issue (Phase 4):** applying a successful payment issues its receipt, and completing a refund issues its credit note, in the same transaction (P4-14).
+
+**Functions** (`SECURITY DEFINER`, fixed `search_path`, explicit grants)
+
+| Function | Caller | Purpose |
+|---|---|---|
+| `private.issue_receipt(payment_id)`, `private.issue_credit_note(refund_id)` | Payment and refund functions | Automatic documents (Phase 4) |
+| `issue_invoice(order_id)`, `issue_delivery_note(order_id, with_prices)` | staff | On-demand documents (Phase 5) |
+| `create_quotation(lines, customer, discount, reason)`, `convert_quotation(document_id, idempotency_key)` | staff (discount: admin) | Quotations; conversion re-prices and reserves stock like `place_order` (Phase 5) |
+| `void_document(document_id, reason)` | admin | Void with audit (Phase 5) |
+
+**RLS**
+- Staff and admins read all documents.
+- A customer reads their own receipts, invoices and credit notes (`customer_id = (select auth.uid())`).
+- Guests reach theirs only through the `storefront` function with the order's access token (BR-28).
+- No direct writes: every insert and update goes through the functions above.
+
+### 16.3 `analytics_daily` (migration 14, Phase 3)
+
+| Column | Type | Constraints / notes |
+|---|---|---|
+| `day` | date | EAT date |
+| `event` | `analytics_event` | `product_view`, `add_to_cart`, `checkout_start`, `order_placed` |
+| `product_id` | uuid | FK → `products` on delete cascade; null for events not tied to a product |
+| `count` | bigint | `>= 0` |
+| | | **unique nulls not distinct** `(day, event, product_id)` |
+
+- **`record_event(event, product_id)`:** callable by `anon` and `authenticated`. Increments one counter by exactly 1 per call (upsert), validates that the product exists and is active, and stores nothing else: no user, session, IP or user agent (BR-39). Inflation by scripted calls is an accepted risk (R17), because the counts never drive money or stock.
+- **Paid orders** in the funnel come from `payments`, not from events.
+- **RLS:** staff read; no direct writes.
+
+### 16.4 Migration plan additions
+
+| # | Migration | Contents | Phase |
+|---|---|---|---|
+| 6 | `…_content.sql` | Plus the §16.1 `site_settings` columns | 3 |
+| 10 | `…_orders.sql` | Plus the §16.1 `orders` columns and the `order_channel` enum | 4 |
+| 13 | `…_admin_reporting.sql` | Plus analytics and report functions (ADM-20, ADM-22) and the Phase 5 document functions | 5 |
+| 14 | `…_analytics.sql` | `analytics_event` enum, `analytics_daily`, `record_event`, RLS | 3 |
+| 15 | `…_documents.sql` | `document_type` and `document_status` enums, `private.document_sequences`, `documents`, immutability trigger, numbering, receipt and credit-note issuing, RLS | 4 |
+
+Migrations 14 and 15 are numbered after the original plan to keep existing references valid. Their file timestamps place them in the phase shown: 14 needs `products` (migration 3), and 15 needs `orders`, `payments` and `refunds` (migrations 10 and 11).
+
+### 16.5 Metric definitions for the new analytics
+
+These extend §15 and use the same rules: production payments only, EAT day boundaries.
+
+| Metric | Definition |
+|---|---|
+| **Repeat rate** (period) | Customers (by `customer_id`, else normalised phone) with ≥ 2 non-cancelled orders in the period ÷ customers with ≥ 1 |
+| **New vs returning** | A customer is new in the period if their first non-cancelled order falls in it |
+| **Stock cover (days)** | Current stock ÷ average daily quantity sold over the last 28 days; blank when nothing sold |
+| **Losses** | Σ \|`delta`\| of `inventory_movements` with reason `mortality` or `damage`, by variant and EAT month |
+| **M-Pesa success rate** | Succeeded STK attempts ÷ all completed attempts, with failures grouped by result code |
+| **Time to pay** | Median minutes from `placed_at` to the succeeded payment's `completed_at` |
+| **Funnel conversion** | Each step's daily count ÷ the previous step's, summed over the period: `product_view` → `add_to_cart` → `checkout_start` → `order_placed` → paid orders |
+| **Daily cash-up** | Σ succeeded payments by method per EAT day, minus completed refunds per day |
