@@ -98,7 +98,7 @@ Every phase ends with a written summary that separates **what was verified** fro
   - [ ] Unit and component tests cover money, phone numbers, units and minimum orders, the cart store, the checkout schema, the quantity selector, product cards and filters.
   - [ ] Lighthouse (mobile, preview build) on Home, Shop and Product scores Performance ≥ 85, Accessibility ≥ 95, Best Practices ≥ 95 and SEO ≥ 95, with CLS ≤ 0.05.
   - [ ] Responsive screenshots at 360, 390, 768, 1024, 1280 and 1440 px are attached to the phase summary.
-  - [ ] 🔒 **You review and approve the frontend before backend work starts.**
+  - [x] 🔒 **You review and approve the frontend before backend work starts.** ✅ **Approved 2026-12-02** (PR #5), with the Lighthouse SEO exception (staging `is-crawlable`) as documented in Phase 2B.
 
 ### Phase 2B: Hardening (security, SEO, mobile). Gate 🔒
 
@@ -126,7 +126,7 @@ Every phase ends with a written summary that separates **what was verified** fro
   - [x] `pnpm check` and the full E2E suite pass, including the header, 404 and responsive specs. *2026-12-02: E2E 274 passed, 18 skipped by design (mobile-360 and desktop Chrome). The WebKit, Firefox and tablet matrix (`E2E_FULL_MATRIX=1`) was not run, because those browsers aren't installed on the dev laptop.*
   - [x] `pnpm preview` serves the production headers; an unknown URL returns 404 with the pre-rendered not-found page; a product published after the build still renders through the SPA shell (status 404 until the next build, because the host applies rewrites even over existing files; API_AND_INTEGRATIONS §14).
   - [x] Lighthouse (mobile, preview) on Home, Shop and Product: SEO and Best Practices ≥ 95 (the staging `is-crawlable` exception stays documented). *2026-12-02: Best Practices 100. SEO 69 on all three, with `is-crawlable` the only failing audit (P2B-14).*
-  - [ ] 🔒 **Phase 2 sign-off (P2-18):** you review and approve the customer site.
+  - [x] 🔒 **Phase 2 sign-off (P2-18):** you review and approve the customer site. ✅ **Approved 2026-12-02** (PR #5).
 
 ### Phase 2C: Admin dashboard on mock data. Gate 🔒
 

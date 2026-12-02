@@ -52,7 +52,7 @@
 - [x] **P1-25** Spike S4 failed the budget as designed, then fixed: public pages went from 230 KB to 136–155 KB (ADR-014, ADR-015). Bundle-budget script in CI
 - [x] **P1-26** All Phase 1 exit criteria verified (PLAN §4). Responsive review via screenshots at 360, 768 and 1280 px
 
-## Phase 2: Customer-facing frontend on mock data 🔒
+## Phase 2: Customer-facing frontend on mock data ✅ (2026-12-02)
 
 **Data**
 - [x] **P2-01** Typed fixtures, all marked `SAMPLE`: 4 categories; 20 products across every type (variants, units, MOQ, step, pre-order batches, enquiry-only, pick-up-only, Swahili keywords); 3 zones, 17 areas and 2 pick-up points; settings; content blocks; 12 FAQs; testimonials (empty by default); 5 blog posts; 4 policy templates; 3 promo codes; a demo account with 3 example orders
@@ -80,9 +80,9 @@
   - **Lighthouse (mobile):** Accessibility and Best Practices 100, CLS ≤ 0.005. SEO 69 fails only `is-crawlable`, because staging's robots.txt blocks crawlers by design.
   - **Screenshots:** taken at all six widths. Fixed what they showed: the quote button overflowing its card at 360 px, Markdown tables being dropped, the cart's county and area selects being cut off, and egg and broiler FAQs showing on every product page.
   - **Performance:** the stylesheet was the last tag in `<head>`, after ~30 modulepreload links, so over HTTP/1.1 first paint waited behind the scripts. It now comes first (`precedence` in `root.tsx`). Medians of three runs: over the local HTTP/1.1 preview, Home 84, Shop 83, Product 86 (was 82, 83, 85). Over HTTP/2, as the production host serves it, Home 87, Shop 92, Product 96, with LCP 2.3–2.6 s on Shop and Product and 2.5–3.2 s on Home. The rest of the HTTP/1.1 gap is Lighthouse's simulation counting all ~165 KB of modulepreloaded JS before first paint. Lowering their priority cut simulated FCP but made LCP and blocking time worse, so it was dropped. Scores on this laptop swing by up to ±6 with its CPU speed. The "hero paints 900 ms late" lead is not about the hero. In headless Chrome on this laptop, the first frame reaches the screen 0.4–1.4 s after load, even with JavaScript blocked or animations off, and the delay swings with GPU flags and machine load. A plain HTML page shows a smaller delay (~120 ms). Not reproduced in Playwright (~150 ms); recheck on the staging host.
-- [ ] **P2-18** Phase 2 summary and demo walkthrough → 🔒 **your approval**. Taken at the end of Phase 2B (P2B-15), so the hardening fixes are included
+- [x] **P2-18** Phase 2 summary and demo walkthrough → 🔒 **approved 2026-12-02** (PR #5, together with Phase 2B)
 
-## Phase 2B: Hardening (security, SEO, mobile) 🔒
+## Phase 2B: Hardening (security, SEO, mobile) ✅ (2026-12-02)
 
 Findings behind each task: [PLAN §11.1](PLAN.md#111-audit-findings). Branch `phase/2b-hardening`.
 
@@ -113,7 +113,7 @@ Findings behind each task: [PLAN §11.1](PLAN.md#111-audit-findings). Branch `ph
 - [x] **P2B-16** Remove tailwind-merge from the app bundle (ADR-019, decided 2026-12-02): the React Router upgrade put Home at the 170 KB budget. `cn()` becomes `clsx`; the 46 class conflicts found by a crawl are removed at the source (Button and Badge variants, either/or nav states, `withDefaults()` for overridable defaults, `max-*:hidden`); a dev-only console check keeps them out. Verified: 269 screenshots (every page, state, menu, drawer and dialog at 320, 360, 768 and 1280 px) are pixel-identical apart from image-loading noise and one intended fix (link-styled buttons built with `buttonVariants()` had carried two font sizes, so `lg` and `sm` rendered at 15 px; they now get 16 px and 14 px like `<Button>`); a dev-mode crawl reports 0 conflicts (with positive controls). **Home 170.0 → 161.7 KB**; every page −8.3 KB
 
 **Close-out**
-- [ ] **P2B-15** README status; Phase 2B summary (verified vs not tested); P2-18 walkthrough → 🔒 **your approval**. README updated; the summary and walkthrough are in the Phase 2B pull request. Waiting for your approval
+- [x] **P2B-15** README status; Phase 2B summary (verified vs not tested); P2-18 walkthrough → 🔒 **approved 2026-12-02**; PR #5 merged
 
 ## Phase 2C: Admin dashboard on mock data 🔒
 
