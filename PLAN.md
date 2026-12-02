@@ -124,7 +124,7 @@ Every phase ends with a written summary that separates **what was verified** fro
 - **Exit criteria**
   - [ ] `pnpm audit` reports no high or critical advisories, and CI fails on new ones in production dependencies.
   - [ ] `pnpm check` and the full E2E suite pass, including the header, 404 and responsive specs.
-  - [ ] `pnpm preview` serves the production headers; an unknown URL returns 404; a product published after the build returns the SPA fallback with 200.
+  - [ ] `pnpm preview` serves the production headers; an unknown URL returns 404 with the pre-rendered not-found page; a product published after the build still renders through the SPA shell (status 404 until the next build, because the host applies rewrites even over existing files; API_AND_INTEGRATIONS §14).
   - [ ] Lighthouse (mobile, preview) on Home, Shop and Product: SEO and Best Practices ≥ 95 (the staging `is-crawlable` exception stays documented).
   - [ ] 🔒 **Phase 2 sign-off (P2-18):** you review and approve the customer site.
 

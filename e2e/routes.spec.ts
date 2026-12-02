@@ -20,7 +20,7 @@ const routes = [
   "/contact",
   "/faq",
   "/blog",
-  "/blog/sample-article",
+  "/blog/feeding-layers", // an unknown slug is a real 404 since P2B-06; content.spec covers it
   "/policies/privacy",
   "/policies/terms",
   "/policies/delivery-and-returns",
