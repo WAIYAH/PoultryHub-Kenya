@@ -2,6 +2,12 @@ import { reactRouter } from "@react-router/dev/vite";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, loadEnv } from "vite";
 
+import {
+  adminChunkReport,
+  createAdminOnlyCheck,
+  type GetModuleInfo,
+} from "./scripts/bundle-isolation.mjs";
+
 // App modules that only declare things (components, hooks, stores, helpers). Marking them free of
 // side effects lets Rollup drop whatever a page doesn't use from a feature's index.ts barrel;
 // otherwise importing CartLink from "@/features/cart" pulls the whole cart UI onto every page
@@ -14,8 +20,9 @@ const SIDE_EFFECT_FREE =
 // exact set of routes using it, so each new route fragments these small modules into more tiny
 // files (60 on the home page by milestone 4, 25 of them a single icon), and every file costs its
 // own gzip and import overhead. 6 measured best: 4 pulled too much onto every page, 12 left the
-// fragments (NFR-PERF-3). Admin code must never join this chunk: keep admin-only folders out of
-// the test (ARCHITECTURE.md §10), and recheck the icons when the admin routes land in Phase 5.
+// fragments (NFR-PERF-3). Admin code never joins this chunk (R16): `commonChunkName` leaves out
+// any module only admin code reaches, such as an icon or helper used by admin pages alone, and
+// the build checks the result (scripts/bundle-isolation.mjs, scripts/check-bundle-budget.mjs).
 const COMMON_CHUNK =
   /[\\/](src[\\/](domain|lib|config|components[\\/](layout|shared|ui))|node_modules[\\/].*(lucide-react|@tanstack))[\\/]/;
 const COMMON_MIN_ROUTES = 6;
@@ -29,6 +36,17 @@ const FORMS_ONLY =
 
 const inCommonChunk = (id: string) => COMMON_CHUNK.test(id) && !FORMS_ONLY.test(id);
 
+// One graph walk per chunking pass, shared by every module the pass asks about.
+const adminOnlyChecks = new WeakMap<object, (id: string) => boolean>();
+
+/** "common" for shared public code; null (left to normal splitting) for admin-only modules. */
+function commonChunkName(id: string, ctx: { getModuleInfo: GetModuleInfo }): string | null {
+  const isAdminOnly =
+    adminOnlyChecks.get(ctx) ?? createAdminOnlyCheck((moduleId) => ctx.getModuleInfo(moduleId));
+  adminOnlyChecks.set(ctx, isAdminOnly);
+  return isAdminOnly(id) ? null : "common";
+}
+
 export default defineConfig(({ mode }) => {
   // Expose VITE_* values from .env files to Node-side config (routes.ts, react-router.config.ts),
   // which otherwise only see the shell environment. Shell values take precedence.
@@ -37,7 +55,7 @@ export default defineConfig(({ mode }) => {
   }
 
   return {
-    plugins: [tailwindcss(), reactRouter()],
+    plugins: [tailwindcss(), reactRouter(), adminChunkReport()],
     resolve: { tsconfigPaths: true },
     build: {
       // Fonts always stay files. Vite would inline a small font subset as a data: URL, which puts
@@ -50,7 +68,14 @@ export default defineConfig(({ mode }) => {
         },
         output: {
           codeSplitting: {
-            groups: [{ name: "common", test: inCommonChunk, minShareCount: COMMON_MIN_ROUTES }],
+            groups: [
+              {
+                name: commonChunkName,
+                debugName: "common",
+                test: inCommonChunk,
+                minShareCount: COMMON_MIN_ROUTES,
+              },
+            ],
           },
         },
       },
