@@ -84,8 +84,6 @@
 
 ## Phase 2B: Hardening (security, SEO, mobile) 🔒
 
-> **Resumed 2026-12-02.** P2B-09 and P2B-11 finished; `pnpm check` passes; E2E 274 passed, 18 skipped, 0 failed. **Next:** P2B-14 (Lighthouse 13.5.0 from the local pnpm dlx cache) → P2B-15 (README, Phase 2B summary, P2-18 walkthrough).
-
 Findings behind each task: [PLAN §11.1](PLAN.md#111-audit-findings). Branch `phase/2b-hardening`.
 
 **Security**
@@ -106,12 +104,16 @@ Findings behind each task: [PLAN §11.1](PLAN.md#111-audit-findings). Branch `ph
 **Mobile & performance**
 - [x] **P2B-12** Fixed the 20 px overflow at 320 px on Shop and category pages (`shop-view.tsx`: the Sort label may shrink, the select fills it; unchanged wherever it already fitted). The responsive suite passes at 320 px on every page
 - [x] **P2B-13** `e2e/responsive.spec.ts`: every sitemap URL plus search, cart and checkout (with an item), auth, account and 404 at 320 and 360 px (phone emulation) and 768 and 1280 px: no sideways scroll, nothing cut off outside deliberate scroll areas, controls ≥ 24 px (toggles by their label). One spec loops the widths instead of a fourth Playwright project, to keep the run short. Passes
-- [ ] **P2B-14** Recheck Home LCP over HTTP/2 (NFR-PERF-1); if over 2.5 s, investigate hero priority and modulepreload count; record the result
+- [x] **P2B-14** Home LCP over HTTP/2 rechecked: **2.29 s**, within the 2.5 s target (NFR-PERF-1), so no hero or modulepreload changes were needed. The LCP element is the mobile hero AVIF.
+  - **Method:** Lighthouse 13.5.0 mobile (simulated throttling), Chrome 158, staging build, median of three runs per page. HTTP/2 came from a throwaway local TLS proxy in front of `pnpm preview`, so the headers, rewrites and Brotli match the E2E runs. Headless Chrome here sometimes fails to record a trace (`NO_NAVSTART`); those runs were retried and not counted.
+  - **Performance over HTTP/2:** Home 97, Shop 98, Product 98 (LCP 2.29, 2.02 and 2.15 s). Over the HTTP/1.1 preview: Home 88, Shop 88, Product 86 (P2-17: 84, 83, 86), so every page now scores at least 85 on both.
+  - **Other categories:** Accessibility and Best Practices 100. SEO fails only `is-crawlable`, because staging's robots.txt blocks crawlers by design. CLS ≤ 0.004.
+  - **Caveats:** P2-17 didn't record its HTTP/2 method, so the comparison with its 87 is indicative only; the gain fits P2B-16's −8.3 KB. These are lab numbers; field LCP on a mid-range phone over 4G is checked on the staging host (P6-04).
 
 - [x] **P2B-16** Remove tailwind-merge from the app bundle (ADR-019, decided 2026-12-02): the React Router upgrade put Home at the 170 KB budget. `cn()` becomes `clsx`; the 46 class conflicts found by a crawl are removed at the source (Button and Badge variants, either/or nav states, `withDefaults()` for overridable defaults, `max-*:hidden`); a dev-only console check keeps them out. Verified: 269 screenshots (every page, state, menu, drawer and dialog at 320, 360, 768 and 1280 px) are pixel-identical apart from image-loading noise and one intended fix (link-styled buttons built with `buttonVariants()` had carried two font sizes, so `lg` and `sm` rendered at 15 px; they now get 16 px and 14 px like `<Button>`); a dev-mode crawl reports 0 conflicts (with positive controls). **Home 170.0 → 161.7 KB**; every page −8.3 KB
 
 **Close-out**
-- [ ] **P2B-15** README status; Phase 2B summary (verified vs not tested); P2-18 walkthrough → 🔒 **your approval**
+- [ ] **P2B-15** README status; Phase 2B summary (verified vs not tested); P2-18 walkthrough → 🔒 **your approval**. README updated; the summary and walkthrough are in the Phase 2B pull request. Waiting for your approval
 
 ## Phase 2C: Admin dashboard on mock data 🔒
 

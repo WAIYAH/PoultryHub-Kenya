@@ -109,10 +109,10 @@ Every phase ends with a written summary that separates **what was verified** fro
     - React Router upgraded to ≥ 8.5.1, fixing two high-severity advisories in code that ships to browsers.
     - Dev-tool advisories fixed (`cross-spawn`, `undici`, `minimatch`).
     - A dependency audit in CI (NFR-SEC-8) and Dependabot.
-    - The security headers and CSP from [API_AND_INTEGRATIONS §14](API_AND_INTEGRATIONS.md#14-static-hosting-integration) shipped as `public/_headers` and `public/_redirects`, and applied by the preview server so every E2E run tests them.
+    - The security headers and CSP from [API_AND_INTEGRATIONS §14](API_AND_INTEGRATIONS.md#14-static-hosting-integration) shipped as `_headers` and `_redirects`, and applied by the preview server so every E2E run tests them. *As built:* both files are generated at build time from the route config (`scripts/write-host-files.mjs`), so they can't drift from the pre-rendered pages.
   - **SEO:**
     - Real 404 status codes instead of soft 404s (SEO-01).
-    - `ProductGroup` structured data with shipping details from the delivery zones (SEO-02).
+    - `ProductGroup` structured data with shipping details from the delivery zones (SEO-02). *As built:* `ProductGroup` with variant links, but no shipping details. Google supports sub-country shipping regions only for the US, Australia and Japan, and would apply the lowest rate to all of Kenya (P2B-07).
     - LocalBusiness data once the business supplies an address (SEO-03).
     - Accurate sitemap `lastmod` plus image entries (SEO-04).
     - `X-Robots-Tag` on private paths (SEO-05).
@@ -122,10 +122,10 @@ Every phase ends with a written summary that separates **what was verified** fro
     - An automated responsive suite checks every page at 320, 360, 768 and 1280 px.
   - **Performance:** Home LCP rechecked over HTTP/2 against NFR-PERF-1. tailwind-merge removed from the app bundle (ADR-019, P2B-16), saving 8.7 KB gzip on every public page and restoring headroom under the 170 KB budget after the React Router security upgrade.
 - **Exit criteria**
-  - [ ] `pnpm audit` reports no high or critical advisories, and CI fails on new ones in production dependencies.
-  - [ ] `pnpm check` and the full E2E suite pass, including the header, 404 and responsive specs.
-  - [ ] `pnpm preview` serves the production headers; an unknown URL returns 404 with the pre-rendered not-found page; a product published after the build still renders through the SPA shell (status 404 until the next build, because the host applies rewrites even over existing files; API_AND_INTEGRATIONS §14).
-  - [ ] Lighthouse (mobile, preview) on Home, Shop and Product: SEO and Best Practices ≥ 95 (the staging `is-crawlable` exception stays documented).
+  - [x] `pnpm audit` reports no high or critical advisories, and CI fails on new ones in production dependencies. *2026-12-02: no known vulnerabilities; the CI step runs `pnpm audit --prod --audit-level high`.*
+  - [x] `pnpm check` and the full E2E suite pass, including the header, 404 and responsive specs. *2026-12-02: E2E 274 passed, 18 skipped by design (mobile-360 and desktop Chrome). The WebKit, Firefox and tablet matrix (`E2E_FULL_MATRIX=1`) was not run, because those browsers aren't installed on the dev laptop.*
+  - [x] `pnpm preview` serves the production headers; an unknown URL returns 404 with the pre-rendered not-found page; a product published after the build still renders through the SPA shell (status 404 until the next build, because the host applies rewrites even over existing files; API_AND_INTEGRATIONS §14).
+  - [x] Lighthouse (mobile, preview) on Home, Shop and Product: SEO and Best Practices ≥ 95 (the staging `is-crawlable` exception stays documented). *2026-12-02: Best Practices 100. SEO 69 on all three, with `is-crawlable` the only failing audit (P2B-14).*
   - [ ] 🔒 **Phase 2 sign-off (P2-18):** you review and approve the customer site.
 
 ### Phase 2C: Admin dashboard on mock data. Gate 🔒
