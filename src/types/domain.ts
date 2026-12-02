@@ -615,10 +615,15 @@ export type MockPaymentOutcome =
 // Accounts
 // ---------------------------------------------------------------------------
 
+/** Privileges (`app_role`, DATABASE.md §4.1). Customers have none. */
+export type AppRole = "admin" | "staff";
+
 export interface SessionUser {
   id: string;
   email: string;
   fullName: string;
+  /** For the UI only (menus, admin guard); the data source enforces access (ADR-007). */
+  roles: AppRole[];
 }
 
 export interface Session {

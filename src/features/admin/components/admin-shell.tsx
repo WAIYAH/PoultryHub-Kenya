@@ -1,8 +1,8 @@
-import type { LucideIcon } from "lucide-react";
 import { Menu } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { NavLink } from "react-router";
 
+import { LogoMark } from "@/components/layout/logo";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -14,19 +14,7 @@ import {
 } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 
-import { LogoMark } from "./logo";
-
-export interface AdminNavItem {
-  label: string;
-  href: string;
-  icon: LucideIcon;
-  end?: boolean;
-}
-
-export interface AdminNavGroup {
-  label: string;
-  items: AdminNavItem[];
-}
+import type { AdminNavGroup } from "../navigation";
 
 function AdminNav({ groups, onNavigate }: { groups: AdminNavGroup[]; onNavigate?: () => void }) {
   return (

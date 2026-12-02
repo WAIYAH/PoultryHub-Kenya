@@ -5,7 +5,7 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 
 import { TextField } from "@/components/shared/form-field";
 import { Button } from "@/components/ui/button";
-import { DEMO_ACCOUNT, IS_DEMO } from "@/config/demo";
+import { DEMO_ACCOUNT, DEMO_ADMIN, DEMO_STAFF, IS_DEMO } from "@/config/demo";
 import { errorMessage, isAppError } from "@/lib/errors";
 import { getServices } from "@/services";
 
@@ -15,12 +15,19 @@ import { safeNextPath } from "../safe-next";
 import { AuthShell, FormAlert } from "./auth-shell";
 import { PasswordField } from "./password-field";
 
+const DEMO_SHORTCUTS = [
+  { label: "Use the demo account", account: DEMO_ACCOUNT },
+  { label: "Use the demo owner", account: DEMO_ADMIN },
+  { label: "Use the demo staff", account: DEMO_STAFF },
+] as const;
+
 /** Sign in (ACC-02), then back to where the customer was (`?next=`, same-site paths only). */
 export function SignInPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [searchParams] = useSearchParams();
-  const next = safeNextPath(searchParams.get("next"));
+  const requestedNext = searchParams.get("next");
+  const next = safeNextPath(requestedNext);
   const form = useForm<SignInValues>({
     resolver: zodResolver(signInSchema),
     defaultValues: { email: "", password: "" },
@@ -34,11 +41,14 @@ export function SignInPage() {
 
   const signIn = useMutation({
     mutationFn: (values: SignInValues) => getServices().auth.signIn(values),
-    onSuccess: async () => {
+    onSuccess: async (session) => {
       // Nothing from a previous session may show for this one.
       queryClient.removeQueries({ queryKey: ["account"] });
       queryClient.removeQueries({ queryKey: ["orders"] });
-      await navigate(next, { replace: true });
+      queryClient.removeQueries({ queryKey: ["admin"] });
+      // Team members land on the dashboard unless a link asked for somewhere else.
+      const isTeam = session.user.roles.length > 0;
+      await navigate(isTeam && requestedNext === null ? "/admin" : next, { replace: true });
     },
   });
 
@@ -65,18 +75,27 @@ export function SignInPage() {
             Demo account: <span className="font-semibold text-ink-900">{DEMO_ACCOUNT.email}</span>,
             password <span className="font-semibold text-ink-900">{DEMO_ACCOUNT.password}</span>.
           </p>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="w-fit"
-            onClick={() => {
-              setValue("email", DEMO_ACCOUNT.email, { shouldValidate: true });
-              setValue("password", DEMO_ACCOUNT.password, { shouldValidate: true });
-            }}
-          >
-            Use the demo account
-          </Button>
+          <p>
+            Admin dashboard: owner{" "}
+            <span className="font-semibold text-ink-900">{DEMO_ADMIN.email}</span> or staff{" "}
+            <span className="font-semibold text-ink-900">{DEMO_STAFF.email}</span>, same password.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {DEMO_SHORTCUTS.map(({ label, account }) => (
+              <Button
+                key={label}
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setValue("email", account.email, { shouldValidate: true });
+                  setValue("password", account.password, { shouldValidate: true });
+                }}
+              >
+                {label}
+              </Button>
+            ))}
+          </div>
         </div>
       ) : null}
 

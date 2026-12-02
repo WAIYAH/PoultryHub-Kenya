@@ -2,9 +2,10 @@ import { Hammer } from "lucide-react";
 import { Link } from "react-router";
 
 import { Button } from "@/components/ui/button";
+import type { DeliveryPhase } from "@/config/pages";
 
 /** Marks a scaffolded page that isn't built yet, so nobody mistakes it for finished work. */
-export function PlaceholderNotice({ phase, summary }: { phase: number; summary: string }) {
+export function PlaceholderNotice({ phase, summary }: { phase: DeliveryPhase; summary: string }) {
   return (
     <div className="flex flex-col items-start gap-4 rounded-lg border border-dashed border-ink-400 bg-white p-6 sm:p-8">
       <span className="inline-flex items-center gap-2 rounded-full bg-forest-100 px-3 py-1 text-eyebrow text-forest-800">

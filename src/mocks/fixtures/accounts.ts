@@ -2,9 +2,10 @@
 // tracking pages have something to show. The demo password is public on purpose: the mock data
 // source is refused in production builds (src/lib/env.ts), and Phase 3 test users get passwords
 // from local environment variables instead.
-import { DEMO_ACCOUNT } from "@/config/demo";
+import { DEMO_ACCOUNT, DEMO_ADMIN, DEMO_STAFF } from "@/config/demo";
 import type {
   Address,
+  AppRole,
   FulfilmentMethod,
   MinorUnits,
   OrderDetail,
@@ -27,10 +28,26 @@ export interface FixtureUser {
   marketingOptIn: boolean;
   confirmed: boolean;
   addresses: Address[];
+  /** `user_roles` rows; empty for customers. */
+  roles: AppRole[];
+  createdAt: string;
 }
 
 export interface FixturePayment extends OrderPayment {
   id: string;
+}
+
+/** How an order reached the business (`order_channel`, DATABASE.md §16.1; ADM-19). */
+export type OrderChannel = "web" | "phone" | "whatsapp" | "walk_in";
+
+/** A refund against an order (`refunds`, DATABASE.md §4.7). */
+export interface FixtureRefund {
+  id: string;
+  amountMinor: MinorUnits;
+  method: "mpesa" | "cash" | "bank" | "other";
+  status: "pending" | "completed" | "cancelled";
+  reason: string;
+  at: string;
 }
 
 /** The mock data source's order record (mirrors the `orders` table plus its children). */
@@ -59,6 +76,9 @@ export interface FixtureOrder {
   payments: FixturePayment[];
   /** BR-21: a payment arrived for a cancelled order and an admin must decide what to do. */
   needsReview: boolean;
+  /** Defaults to "web" (the column default) when absent. */
+  channel?: OrderChannel;
+  refunds?: FixtureRefund[];
 }
 
 export { DEMO_ACCOUNT };
@@ -98,6 +118,34 @@ export const users: FixtureUser[] = [
         isDefault: false,
       },
     ],
+    roles: [],
+    createdAt: daysAgo(60),
+  },
+  // The demo team (ARCHITECTURE.md §6.2): the owner runs everything; staff handle day-to-day
+  // operations without revenue figures, discounts or settings.
+  {
+    id: "usr-demo-admin",
+    email: DEMO_ADMIN.email,
+    password: DEMO_ADMIN.password,
+    fullName: "Kamau Owner (sample)",
+    phone: "+254700000010",
+    marketingOptIn: false,
+    confirmed: true,
+    addresses: [],
+    roles: ["admin"],
+    createdAt: daysAgo(365),
+  },
+  {
+    id: "usr-demo-staff",
+    email: DEMO_STAFF.email,
+    password: DEMO_STAFF.password,
+    fullName: "Achieng Staff (sample)",
+    phone: "+254700000011",
+    marketingOptIn: false,
+    confirmed: true,
+    addresses: [],
+    roles: ["staff"],
+    createdAt: daysAgo(200),
   },
 ];
 

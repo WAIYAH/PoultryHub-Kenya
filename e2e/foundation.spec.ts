@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 import {
   expectNoHorizontalScroll,
   expectNoSeriousA11yViolations,
+  signInAsDemo,
   trackPageErrors,
   waitForHydration,
 } from "./support";
@@ -27,7 +28,6 @@ test.describe("foundation", () => {
     "/dev/design-system",
     "/about",
     "/products/farm-fresh-eggs",
-    "/admin",
     "/no-such-page",
   ]) {
     test(`no serious accessibility violations on ${path}`, async ({ page }) => {
@@ -36,6 +36,13 @@ test.describe("foundation", () => {
       await expectNoSeriousA11yViolations(page);
     });
   }
+
+  test("no serious accessibility violations on the admin shell", async ({ page }) => {
+    await signInAsDemo(page, "owner");
+    await expect(page).toHaveURL(/\/admin$/);
+    await waitForHydration(page);
+    await expectNoSeriousA11yViolations(page);
+  });
 
   test("the skip link moves focus to the main content", async ({ page }) => {
     await page.goto("/");

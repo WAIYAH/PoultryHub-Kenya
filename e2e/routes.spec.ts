@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { expectNoHorizontalScroll, trackPageErrors } from "./support";
+import { expectNoHorizontalScroll, signInAsDemo, trackPageErrors } from "./support";
 
 // Every route in ARCHITECTURE.md §6 renders a heading, without errors or horizontal scroll
 // (Phase 1 exit criteria; the link crawl in Phase 2 extends this to every rendered link).
@@ -36,6 +36,22 @@ const routes = [
   "/account/addresses",
   "/account/security",
   "/access-denied",
+  "/dev/design-system",
+];
+
+for (const path of routes) {
+  test(`renders ${path}`, async ({ page }) => {
+    const errors = trackPageErrors(page);
+    await page.goto(path);
+    await expect(page.locator("h1").first()).toBeVisible();
+    await expectNoHorizontalScroll(page);
+    expect(errors).toEqual([]);
+  });
+}
+
+// Admin routes need a team member (P2C-04), so one test signs in as the demo owner and visits each
+// of them in turn: one sign-in instead of one per route keeps the run short.
+const adminRoutes = [
   "/admin",
   "/admin/orders",
   "/admin/orders/PH001234",
@@ -63,15 +79,25 @@ const routes = [
   "/admin/settings",
   "/admin/settings/team",
   "/admin/audit-log",
-  "/dev/design-system",
+  "/admin/orders/new",
+  "/admin/analytics",
+  "/admin/reports/sales",
+  "/admin/documents",
+  "/admin/documents/sample-id",
+  "/admin/quotes",
+  "/admin/quotes/new",
+  "/admin/quotes/sample-id",
 ];
 
-for (const path of routes) {
-  test(`renders ${path}`, async ({ page }) => {
-    const errors = trackPageErrors(page);
+test("every admin route renders for the owner", async ({ page }) => {
+  test.slow(); // ~40 client-rendered pages in one test
+  const errors = trackPageErrors(page);
+  await signInAsDemo(page, "owner");
+  for (const path of adminRoutes) {
     await page.goto(path);
-    await expect(page.locator("h1").first()).toBeVisible();
+    await expect.soft(page.locator("h1").first(), path).toBeVisible();
+    expect.soft(new URL(page.url()).pathname, `${path} stays put`).toBe(path);
     await expectNoHorizontalScroll(page);
-    expect(errors).toEqual([]);
-  });
-}
+  }
+  expect(errors).toEqual([]);
+});

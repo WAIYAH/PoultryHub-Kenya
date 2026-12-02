@@ -35,6 +35,7 @@ export function createMockContactService(): ContactService {
           email,
           id: randomId(),
           createdAt: new Date().toISOString(),
+          status: "new",
         });
       });
     },
