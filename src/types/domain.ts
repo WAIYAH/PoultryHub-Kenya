@@ -102,6 +102,8 @@ export interface ProductSummary {
     | "availableFrom"
   > & { available: number | null };
   publishedAt: string;
+  /** Last change to the product (products.updated_at): the sitemap lastmod (SEO-04). */
+  updatedAt: string;
 }
 
 export interface ProductDetail extends ProductSummary {
@@ -161,6 +163,13 @@ export interface SiteSettings {
   whatsappPhone: string | null;
   email: string | null;
   location: string | null;
+  /**
+   * Structured address of the farm or shop (site_settings.address_line, town, county). Null until
+   * supplied; with it, structured data describes a LocalBusiness (SEO-03).
+   */
+  address: { streetAddress: string | null; town: string; county: string } | null;
+  /** Map pin with at least 5 decimal places. Null until supplied. */
+  geo: { latitude: number; longitude: number } | null;
   mapUrl: string | null;
   businessHours: BusinessHours[];
   socialLinks: SocialLink[];
@@ -299,6 +308,8 @@ export interface BlogPostSummary {
   coverImage: ImageAsset | null;
   tags: string[];
   publishedAt: string;
+  /** Last edit (blog_posts.updated_at): the sitemap lastmod (SEO-04). */
+  updatedAt: string;
   readingMinutes: number;
 }
 

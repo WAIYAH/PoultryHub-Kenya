@@ -18,7 +18,10 @@ export type FixtureProduct = Omit<
   | "hasPriceRange"
   | "defaultVariant"
   | "image"
+  | "updatedAt"
 > & {
+  /** Defaults to publishedAt: sample products have not been edited since. */
+  updatedAt?: string;
   categorySlug: string;
   /** Extra search terms, including Swahili synonyms (CAT-12). */
   searchKeywords: string[];

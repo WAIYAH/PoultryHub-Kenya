@@ -72,6 +72,7 @@ function toDetail(
 
   return {
     ...rest,
+    updatedAt: product.updatedAt ?? product.publishedAt,
     variants,
     image: product.images[0] ?? null,
     category: { slug: category.slug, name: category.name },

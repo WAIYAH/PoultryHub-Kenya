@@ -1,7 +1,7 @@
 import type { MetaDescriptor } from "react-router";
 
 import { site } from "@/config/site";
-import type { SiteSettings } from "@/types/domain";
+import type { PolicyPage, SiteSettings } from "@/types/domain";
 
 import { getEnv } from "./env";
 
@@ -12,8 +12,11 @@ export interface PageMetaInput {
   title: string;
   description: string;
   path: string;
-  /** Link-preview image; defaults to the site image. Use a JPEG for WhatsApp previews. */
-  image?: { url: string; alt: string } | null;
+  /**
+   * Link-preview image; defaults to the site image. Use a JPEG for WhatsApp previews. Give its
+   * size when known, so apps can lay out the preview before downloading it (SEO-06).
+   */
+  image?: { url: string; alt: string; width?: number; height?: number } | null;
   type?: "website" | "article" | "product";
   noindex?: boolean;
   jsonLd?: Record<string, unknown> | Record<string, unknown>[];
@@ -49,6 +52,12 @@ export function pageMeta(input: PageMetaInput): MetaDescriptor[] {
       { property: "og:image", content: absoluteUrl(image.url) },
       { property: "og:image:alt", content: image.alt },
     );
+    if (image.width && image.height) {
+      tags.push(
+        { property: "og:image:width", content: String(image.width) },
+        { property: "og:image:height", content: String(image.height) },
+      );
+    }
   }
   if (input.noindex) {
     tags.push({ name: "robots", content: "noindex, nofollow" });
@@ -59,19 +68,65 @@ export function pageMeta(input: PageMetaInput): MetaDescriptor[] {
   return tags;
 }
 
-/** Organization structured data from the fields the business has actually supplied. */
-export function organizationJsonLd(settings: SiteSettings): Record<string, unknown> {
+export interface BusinessJsonLdOptions {
+  /** Linked as the store's return policy only once an advocate has reviewed it (BR-32, SEO-02). */
+  returnsPolicy?: Pick<PolicyPage, "slug" | "lastReviewedAt"> | null;
+}
+
+/**
+ * The business as structured data, from the fields it has actually supplied (NFR-SEO-1). With a
+ * street address it is a LocalBusiness, a subtype of Organization (SEO-03); without one, an
+ * Organization. The same `@id` on every page tells search engines it's one entity.
+ */
+export function businessJsonLd(
+  settings: SiteSettings,
+  { returnsPolicy }: BusinessJsonLdOptions = {},
+): Record<string, unknown> {
+  const { address, geo } = settings;
   return {
     "@context": "https://schema.org",
-    "@type": "Organization",
+    "@type": address ? "LocalBusiness" : "Organization",
+    "@id": absoluteUrl("/#business"),
     name: settings.businessName,
     url: absoluteUrl("/"),
     description: site.description,
     logo: absoluteUrl("/favicon.svg"),
+    ...(address
+      ? {
+          image: absoluteUrl(site.ogImage.url),
+          address: {
+            "@type": "PostalAddress",
+            ...(address.streetAddress ? { streetAddress: address.streetAddress } : {}),
+            addressLocality: address.town,
+            addressRegion: address.county,
+            addressCountry: "KE",
+          },
+          ...(geo
+            ? {
+                geo: {
+                  "@type": "GeoCoordinates",
+                  latitude: geo.latitude,
+                  longitude: geo.longitude,
+                },
+              }
+            : {}),
+          ...(settings.mapUrl ? { hasMap: settings.mapUrl } : {}),
+        }
+      : {}),
     ...(settings.phone ? { telephone: settings.phone } : {}),
     ...(settings.email ? { email: settings.email } : {}),
     ...(settings.socialLinks.length > 0
       ? { sameAs: settings.socialLinks.map((link) => link.url) }
+      : {}),
+    // Google accepts a link to the policy page in place of structured return terms; the business
+    // hasn't supplied terms (window, fees) as data, so none are invented.
+    ...(returnsPolicy?.lastReviewedAt
+      ? {
+          hasMerchantReturnPolicy: {
+            "@type": "MerchantReturnPolicy",
+            merchantReturnLink: absoluteUrl(`/policies/${returnsPolicy.slug}`),
+          },
+        }
       : {}),
   };
 }

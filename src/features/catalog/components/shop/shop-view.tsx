@@ -127,7 +127,8 @@ export function ShopView({
                 Search
               </Button>
             </form>
-            <div className="flex items-end gap-2">
+            {/* min-w-0 lets the sort control give way to the Filters button at 320 px (P2B-12). */}
+            <div className="flex min-w-0 items-end gap-2">
               <Button
                 ref={filterButtonRef}
                 variant="outline"
@@ -142,14 +143,14 @@ export function ShopView({
                 <SlidersHorizontal aria-hidden="true" />
                 Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
               </Button>
-              <label className="flex flex-col gap-1 text-sm font-medium text-ink-900">
+              <label className="flex min-w-0 flex-col gap-1 text-sm font-medium text-ink-900">
                 Sort by
                 <select
                   value={state.sort}
                   onChange={(event) =>
                     update({ sort: event.target.value as (typeof SORT_OPTIONS)[number]["value"] })
                   }
-                  className="h-11 rounded-full border border-input bg-white pr-9 pl-4 text-base text-ink-900 focus-visible:border-ring"
+                  className="h-11 w-full rounded-full border border-input bg-white pr-9 pl-4 text-base text-ink-900 focus-visible:border-ring"
                 >
                   {SORT_OPTIONS.map((option) => (
                     <option key={option.value} value={option.value}>

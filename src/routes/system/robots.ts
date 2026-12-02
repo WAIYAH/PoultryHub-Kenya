@@ -11,6 +11,8 @@ export function loader() {
       ? [
           "User-agent: *",
           ...CLIENT_ONLY_PREFIXES.map((prefix) => `Disallow: ${prefix}`),
+          // The SPA shell served for client-rendered pages, which has no content of its own.
+          "Disallow: /__spa-fallback.html",
           "",
           `Sitemap: ${absoluteUrl("/sitemap.xml")}`,
         ]

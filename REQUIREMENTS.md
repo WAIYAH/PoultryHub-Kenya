@@ -206,8 +206,8 @@ These extend NFR-SEO-1. Nothing is fabricated: structured data uses only fields 
 | ID | Requirement | Pri | Phase |
 |---|---|---|---|
 | SEO-01 | Unknown URLs return a real **404** status with the custom 404 page. Only client-rendered prefixes get the SPA shell with 200; catalogue and blog pages published after the build render through the shell with a 404 status until the next build | M | 2B / 7 |
-| SEO-02 | Product structured data: `ProductGroup` with `hasVariant` for multi-variant products; `brand` only when supplied; `shippingDetails` from the configured delivery zones; a return policy only once the returns policy has been reviewed | S | 2B / 3 |
-| SEO-03 | LocalBusiness structured data on Home and Contact, emitted only when the address, coordinates and hours have been supplied | S | 2B / 3 |
+| SEO-02 | Product structured data: `ProductGroup` with `hasVariant` for multi-variant products, each variant reachable by a preselecting URL (`?variant=<sku>`); `brand` only when supplied; the return policy linked once it has been reviewed. No shipping details: Google can't express Kenyan delivery zones (it supports sub-country regions only for the US, Australia and Japan) | S | 2B / 3 |
+| SEO-03 | LocalBusiness structured data on Home and Contact, emitted only when a structured address has been supplied (with `geo` and a map link when supplied); an Organization until then. Opening hours are added once they are stored as structured data (they are free text today) | S | 2B / 3 |
 | SEO-04 | Sitemap `lastmod` reflects real updates (products and posts by last update, categories by their latest product, policies by last review; none for static pages), with image entries for product and post images | S | 2B / 3 |
 | SEO-05 | `X-Robots-Tag: noindex` on private and client-only paths, `.data` files and the SPA shell | M | 2B / 7 |
 | SEO-06 | Touch icons (180, 192, 512 px PNG), a web manifest, and `og:image` dimensions | S | 2B / – |
