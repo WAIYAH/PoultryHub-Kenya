@@ -97,19 +97,24 @@ test.describe("seo", () => {
     const sitemap = await (await request.get("/sitemap.xml")).text();
     const urls = [...sitemap.matchAll(/<url>(.*?)<\/url>/g)].map((match) => match[1] ?? "");
     expect(urls.length).toBeGreaterThan(30);
+    let productsWithImages = 0;
     for (const url of urls) {
       const path = new URL(/<loc>([^<]+)<\/loc>/.exec(url)?.[1] ?? "").pathname;
       expect.soft((await request.get(path)).status(), path).toBe(200);
       const lastmod = /<lastmod>([^<]+)<\/lastmod>/.exec(url)?.[1];
       if (/^\/(products|blog)\//.test(path)) {
         expect.soft(lastmod, `${path} lastmod`).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-        expect
-          .soft(url, `${path} image`)
-          .toMatch(/<image:loc>[^<]+\.(jpe?g|png|webp)<\/image:loc>/);
       }
+      // Some sample products have no photo by design, so only the format of listed images is checked.
+      const images = [...url.matchAll(/<image:loc>([^<]+)<\/image:loc>/g)].map((match) => match[1]);
+      for (const image of images) {
+        expect.soft(image, `${path} image`).toMatch(/\.(jpe?g|png|webp)$/);
+      }
+      if (path.startsWith("/products/") && images.length > 0) productsWithImages += 1;
       // Static pages carry no date: a build date would be inaccurate.
       if (["/", "/about", "/faq"].includes(path)) expect.soft(lastmod, path).toBeUndefined();
     }
+    expect(productsWithImages, "products listed with an image").toBeGreaterThan(0);
   });
 
   test("a product's variants are a ProductGroup whose links preselect each variant (SEO-02)", async ({

@@ -174,8 +174,11 @@ test.describe("spike S3: static SEO resources", () => {
     const response = await request.get("/sitemap.xml");
     expect(response.headers()["content-type"]).toContain("application/xml");
     const xml = await response.text();
-    expect(xml.match(/<url>/g)).toHaveLength(41); // 12 static + 4 categories + 20 products + 5 posts
-    expect(xml).toContain("<loc>http://127.0.0.1:4173/products/layers-mash</loc>");
+    // 12 static + 4 categories + 19 products + 5 posts. Only pre-rendered pages are listed, so every
+    // URL answers 200; layers-mash stands in for a product published after the build (SEO-04).
+    expect(xml.match(/<url>/g)).toHaveLength(40);
+    expect(xml).toContain("<loc>http://127.0.0.1:4173/products/farm-fresh-eggs</loc>");
+    expect(xml).not.toContain("/products/layers-mash");
     expect(xml).not.toContain("/admin");
   });
 
