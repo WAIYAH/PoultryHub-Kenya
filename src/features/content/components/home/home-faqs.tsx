@@ -25,7 +25,7 @@ export function HomeFaqs({ faqs }: { faqs: Faq[] }) {
               </Link>
             </Button>
           }
-          className="md:flex-col md:items-start md:justify-start"
+          stacked
         />
         <FaqList faqs={faqs} />
       </Container>

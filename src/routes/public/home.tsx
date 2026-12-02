@@ -11,7 +11,7 @@ import { site } from "@/config/site";
 import { FEATURED_QUERY, ProductGrid, catalogQueries } from "@/features/catalog";
 import { HomeSections, useWhatsappHref } from "@/features/content";
 import { getQueryClient } from "@/lib/query-client";
-import { organizationJsonLd, pageMeta } from "@/lib/seo";
+import { businessJsonLd, pageMeta } from "@/lib/seo";
 import { getServices } from "@/services";
 
 import type { Route } from "./+types/home";
@@ -30,27 +30,43 @@ const TestimonialCarousel = lazy(() =>
 async function loadHome() {
   const { content, delivery } = getServices();
   const queryClient = getQueryClient();
-  const [home, categories, featured, faqs, testimonials, zones] = await Promise.all([
+  const [home, categories, featured, faqs, testimonials, zones, returns] = await Promise.all([
     content.getHome(),
     queryClient.ensureQueryData(catalogQueries.categories()),
     queryClient.ensureQueryData(catalogQueries.products(FEATURED_QUERY)),
     content.listFaqs({ homeOnly: true }),
     content.listTestimonials(),
     delivery.listZones(),
+    content.getPolicy("delivery-and-returns"),
   ]);
-  return { home, categories, featured, faqs, testimonials, zones, loadedAt: Date.now() };
+  // Only what the business structured data needs: the policy is linked once reviewed (SEO-02).
+  const returnsPolicy = returns
+    ? { slug: returns.slug, lastReviewedAt: returns.lastReviewedAt }
+    : null;
+  return {
+    home,
+    categories,
+    featured,
+    faqs,
+    testimonials,
+    zones,
+    returnsPolicy,
+    loadedAt: Date.now(),
+  };
 }
 
 export const loader = loadHome;
 export const clientLoader = loadHome;
 
-export const meta: Route.MetaFunction = ({ matches }) => {
+export const meta: Route.MetaFunction = ({ matches, loaderData }) => {
   const settings = matches[0].loaderData?.settings;
   return pageMeta({
     title: site.name,
     description: site.description,
     path: "/",
-    jsonLd: settings ? organizationJsonLd(settings) : undefined,
+    jsonLd: settings
+      ? businessJsonLd(settings, { returnsPolicy: loaderData?.returnsPolicy })
+      : undefined,
   });
 };
 

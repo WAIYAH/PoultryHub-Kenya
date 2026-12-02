@@ -15,7 +15,8 @@ export const meta: Route.MetaFunction = ({ location }) =>
     noindex: true,
   });
 
-/** Catch-all 404. Static hosts answer 200 for SPA-fallback paths, hence the noindex. */
+/** Catch-all 404, pre-rendered to 404.html and served with a 404 status (SEO-01). Paths that fall
+ * back to the SPA shell can also land here, hence the noindex. */
 export default function NotFound() {
   return (
     <Container className="flex flex-col items-center gap-6 py-20 text-center sm:py-28">

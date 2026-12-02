@@ -13,6 +13,8 @@ interface SectionHeadingProps {
   as?: "h1" | "h2" | "h3";
   tone?: "light" | "dark";
   align?: "start" | "center";
+  /** Keeps the action under the heading at every width instead of beside it on wide screens. */
+  stacked?: boolean;
   className?: string;
 }
 
@@ -25,13 +27,18 @@ export function SectionHeading({
   as: Heading = "h2",
   tone = "light",
   align = "start",
+  stacked = false,
   className,
 }: SectionHeadingProps) {
   return (
     <div
       className={cn(
-        "flex flex-col gap-4 md:flex-row md:items-end md:justify-between",
-        align === "center" && "items-center text-center md:flex-col md:items-center",
+        "flex flex-col gap-4",
+        align === "center"
+          ? "items-center text-center"
+          : stacked
+            ? "md:items-start"
+            : "md:flex-row md:items-end md:justify-between",
         className,
       )}
     >

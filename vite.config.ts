@@ -40,6 +40,10 @@ export default defineConfig(({ mode }) => {
     plugins: [tailwindcss(), reactRouter()],
     resolve: { tsconfigPaths: true },
     build: {
+      // Fonts always stay files. Vite would inline a small font subset as a data: URL, which puts
+      // bytes most pages never use into the render-blocking stylesheet and needs `font-src data:`
+      // in the Content-Security-Policy (P2B-04).
+      assetsInlineLimit: (filePath: string) => (filePath.endsWith(".woff2") ? false : undefined),
       rollupOptions: {
         treeshake: {
           moduleSideEffects: (id) => !SIDE_EFFECT_FREE.test(id.split("?")[0] ?? id),

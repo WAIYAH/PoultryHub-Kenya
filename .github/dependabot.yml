@@ -1,0 +1,26 @@
+# Weekly dependency updates (NFR-SEC-8, P2B-03). Versions are pinned exactly in package.json, so
+# every update arrives as a reviewed pull request that CI (lint, types, tests, budget, E2E) checks.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Africa/Nairobi
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Africa/Nairobi
+    groups:
+      actions:
+        patterns: ["*"]

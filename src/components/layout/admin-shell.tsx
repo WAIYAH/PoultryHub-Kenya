@@ -43,8 +43,10 @@ function AdminNav({ groups, onNavigate }: { groups: AdminNavGroup[]; onNavigate?
                   onClick={onNavigate}
                   className={({ isActive }) =>
                     cn(
-                      "flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-medium text-forest-200 transition-colors hover:bg-white/10 hover:text-white",
-                      isActive && "bg-white/10 text-white",
+                      "flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors",
+                      isActive
+                        ? "bg-white/10 text-white"
+                        : "text-forest-200 hover:bg-white/10 hover:text-white",
                     )
                   }
                 >

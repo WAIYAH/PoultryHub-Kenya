@@ -1,6 +1,6 @@
 import { Egg } from "lucide-react";
 
-import { cn } from "@/lib/utils";
+import { cn, withDefaults } from "@/lib/utils";
 import type { ImageAsset, ImageSource } from "@/types/domain";
 
 /**
@@ -40,8 +40,8 @@ export function ResponsiveImage({
         aria-label={alt}
         style={{ aspectRatio: `${width} / ${height}` }}
         className={cn(
-          "flex w-full flex-col items-center justify-center gap-2 bg-cream-100 p-4 text-center text-earth-700",
-          className,
+          "flex flex-col items-center justify-center gap-2 bg-cream-100 p-4 text-center text-earth-700",
+          withDefaults("w-full", className),
         )}
       >
         <Egg aria-hidden="true" className="size-10 opacity-60" strokeWidth={1.5} />
@@ -65,7 +65,7 @@ export function ResponsiveImage({
       loading={priority ? "eager" : "lazy"}
       decoding={priority ? undefined : "async"}
       fetchPriority={priority ? "high" : undefined}
-      className={cn("h-auto w-full object-cover", className)}
+      className={cn("object-cover", withDefaults("h-auto w-full", className))}
     />
   );
   if (!sources?.length) return img;

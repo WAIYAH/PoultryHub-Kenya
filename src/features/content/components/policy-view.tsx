@@ -51,8 +51,10 @@ export function PolicyView({
                   to={item.href}
                   className={({ isActive }) =>
                     cn(
-                      "flex min-h-10 items-center rounded-md px-3 text-sm font-medium text-ink-700 hover:bg-forest-50",
-                      isActive && "bg-forest-100 font-semibold text-forest-900",
+                      "flex min-h-10 items-center rounded-md px-3 text-sm",
+                      isActive
+                        ? "bg-forest-100 font-semibold text-forest-900"
+                        : "font-medium text-ink-700 hover:bg-forest-50",
                     )
                   }
                 >

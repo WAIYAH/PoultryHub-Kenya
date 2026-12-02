@@ -19,6 +19,8 @@ export const siteSettings: SiteSettings = {
   whatsappPhone: null,
   email: null,
   location: null,
+  address: null,
+  geo: null,
   mapUrl: null,
   businessHours: [
     { days: "Monday to Saturday", hours: "7:00 am – 6:00 pm" },

@@ -14,6 +14,8 @@ export const site = {
   ogImage: {
     url: "/images/photos/kenya-hen-chicks-og-1200.jpg",
     alt: "A hen with her young chicks in a grassy yard",
+    width: 1200,
+    height: 630,
   },
 } as const;
 

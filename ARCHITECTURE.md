@@ -85,7 +85,7 @@ Versions were checked against the npm registry on **2026-10-13**. They will be p
 | Backend tooling | `supabase` (CLI, dev dependency) | 2.120.x | Local stack (Docker), migrations, type generation, function serving, pgTAP |
 | Toasts | `sonner` | 2.0.x | shadcn's toast component |
 | Markdown | `marked` | 18.0.x | Blog posts and policies. Parsed in the pre-render loaders into a JSON tree that `Prose` renders as plain React elements, so no parser ships to public pages (`react-markdown` would add ~35 KB, NFR-PERF-3). The browser loads it only for posts published after the build. **No raw HTML** (dropped) |
-| Admin only | `@tanstack/react-table`, `recharts` | 9.3.x / 3.10.x | Data tables and charts. Lazy-loaded, never in public bundles |
+| Admin only | `@tanstack/react-table`, `recharts`, `cmdk` | 9.3.x / 3.10.x / checked at install | Data tables, charts and the command palette (ADM-29). Lazy-loaded, never in public bundles (enforced by the budget script, R16). Versions are re-checked on npm when installed in Phase 2C |
 | Fonts | `@fontsource-variable/plus-jakarta-sans` | 5.3.x | Self-hosted variable font. No third-party font request |
 | Unit / component tests | `vitest`, `@testing-library/react`, `@testing-library/user-event`, `@testing-library/jest-dom`, `jsdom` | 5.0.x / 16.3.x / 14.6.x / 7.0.x / 30.x | Fast tests that share Vite's transform pipeline |
 | E2E tests | `@playwright/test`, `@axe-core/playwright` | 1.64.x / 4.13.x | Cross-browser flows plus accessibility scans |
@@ -176,6 +176,8 @@ PoultryHub-Kenya/
 │   │                           # delivery, promotions, content, blog, messages, reports, settings
 │   ├── services/
 │   │   ├── contracts.ts        # service interfaces: the UI ↔ data seam
+│   │   ├── admin-contracts.ts  # admin service interfaces (ADR-016); imported only by admin code
+│   │   ├── admin.ts            # getAdminServices(): lazy admin implementations
 │   │   ├── index.ts            # picks the mock or Supabase implementation from env
 │   │   ├── mock/               # Phase 2 implementations over fixtures (latency/error simulation)
 │   │   └── supabase/           # Phase 3+ implementations + row ↔ domain mappers
@@ -239,7 +241,7 @@ PoultryHub-Kenya/
 | `*` | 404 | Client | — | No (`noindex`; static hosts return 200 for fallback paths, so this is a "soft 404") |
 | `/dev/design-system` | Token and component gallery | Client | **Development builds only** | No |
 
-### 6.2 Admin routes (client-rendered, `noindex`, Phase 5)
+### 6.2 Admin routes (client-rendered, `noindex`; UI in Phase 2C, real data in Phase 5)
 
 | Path | Module | Staff | Admin |
 |---|---|---|---|
@@ -257,6 +259,13 @@ PoultryHub-Kenya/
 | `/admin/messages` | Contact inbox | ✓ | ✓ |
 | `/admin/reports` | Reports | — | ✓ |
 | `/admin/settings`, `/admin/settings/team`, `/admin/audit-log` | Settings, team, audit | — | ✓ |
+| `/admin/orders/new` | Manual and phone orders (ADM-19) | ✓ (no discount) | ✓ |
+| `/admin/analytics` | Analytics and funnel (ADM-20, ADM-21) | operational tabs, no revenue | ✓ |
+| `/admin/reports/:reportId` | One report: table, chart, CSV, print (ADM-22) | — | ✓ |
+| `/admin/documents`, `/admin/documents/:documentId` | Document register and print view (ADM-23 to ADM-28) | view and print | ✓ including void |
+| `/admin/quotes`, `/admin/quotes/new`, `/admin/quotes/:quoteId` | Quotations (ADM-25) | ✓ (no discount) | ✓ |
+
+**Added 2026-12-02:** the five route groups above. In Phase 2C all admin modules run on the mock admin services, behind a UX-only role guard that uses demo roles. Phase 5 swaps in the Supabase implementations, where RLS and function checks enforce access.
 
 UI route guards exist **only for user experience**. Every read and write is enforced again by RLS and function checks ([DATABASE §9](DATABASE.md#9-row-level-security)).
 
@@ -436,9 +445,11 @@ All four set `verify_jwt = false` deliberately. The new publishable and secret k
 - **Indexing:** private and transactional pages are `noindex`; `robots.txt` disallows `/admin`, `/account`, `/checkout`, `/cart`, `/orders`, `/auth` and `/search`.
 - **Structured data:** JSON-LD through React Router's `"script:ld+json"` meta descriptor.
   - **Business:** `Organization`/`LocalBusiness`, including **only fields the business has supplied** (no invented ratings, address or geo).
-  - **Products:** `Product` + `Offer` (price, currency KES, availability, URL).
+  - **Products:** `Product` + `Offer` (price, currency KES, availability, URL). **From Phase 2B (SEO-02):** a product with several variants is a `ProductGroup` (`productGroupID`, `variesBy` size) whose `hasVariant` products each carry an offer URL that preselects them (`?variant=<sku>`, applied after hydration). **No `shippingDetails`:** Google supports delivery regions below country level only for the US, Australia and Japan and applies the lowest matching rate, so Kenyan zone fees can't be described truthfully. The return policy is linked at business level (`hasMerchantReturnPolicy` with `merchantReturnLink`) once the policy has been reviewed (BR-32). Checked against Google Search Central, 2026-12-02.
+  - **Business (SEO-03):** one entity with `@id` `/#business` on Home and Contact. It is a `LocalBusiness` with a `PostalAddress`, `geo` and `hasMap` once `site_settings` holds a structured address; until then an `Organization`.
   - **Navigation and content:** `BreadcrumbList`, `BlogPosting`, `FAQPage`.
-- **Sitemap:** a pre-rendered `/sitemap.xml` generated from the same path list as `prerender`, with `lastmod`.
+- **Sitemap:** a pre-rendered `/sitemap.xml` generated from the same path list as `prerender`, with `lastmod` from real updates and image entries (SEO-04).
+- **Status codes (Phase 2B, SEO-01):** unknown URLs get the pre-rendered `404.html` with a 404 status. Only client-rendered prefixes are rewritten to `__spa-fallback.html` with 200 (the host applies rewrites even over existing files, so pre-rendered paths are never rewritten). Catalogue and blog pages published after the build fall through to a section `404.html` that is the SPA shell: they render in the browser with a 404 status until the next build. `X-Robots-Tag: noindex` covers private paths, `.data` files and the SPA shell (SEO-05). The build generates `_redirects`, `_headers` and the 404 pages (`scripts/write-host-files.mjs`, from `src/config/prerender.ts`); `pnpm preview` applies them ([API_AND_INTEGRATIONS §14](API_AND_INTEGRATIONS.md#14-static-hosting-integration)).
 - **Page language:** `lang="en-KE"`. URLs are lowercase kebab-case slugs. Internal links go category → product → related products, and blog → products.
 
 ## 12. Observability & operations
@@ -490,6 +501,10 @@ All four set `verify_jwt = false` deliberately. The new publishable and secret k
 | ADR-013 | An order is paid only after callback + STK Query verification or a staff record | Accepted |
 | ADR-014 | Motion is scoped to on-demand components (`<MotionScope>`); scroll reveals use CSS + IntersectionObserver. App-wide Motion cost ~20 KB gzip on every page (spike S4) | Accepted (Phase 1) |
 | ADR-015 | Initial-bundle discipline: no app-wide tooltip provider (each tooltip carries its own), toasts and the mobile menu sheet load on demand, env validation without Zod. Took public pages from ~230 KB to ≤ 156 KB gzip | Accepted (Phase 1) |
+| ADR-016 | **Admin UI on mock data first (Phase 2C).** Separate admin contracts (`src/services/admin-contracts.ts`) loaded through `getAdminServices()`, which only admin code imports. Mock implementations run on `DemoState` v2 with seeded SAMPLE history; Phase 5 swaps in Supabase. Trade-off: some mock code is written that the backend replaces, in exchange for an approved UI that fixes the backend contract early | Accepted (D8, 2026-12-02) |
+| ADR-017 | **Documents are print-first HTML snapshots.** Receipts, invoices, quotations, credit notes and delivery notes are immutable snapshots with gapless numbers per type per year (BR-35 to BR-37), rendered as HTML with `@page` rules for A4 and 80 mm thermal paper, and saved as PDF by the browser. No PDF library in the client: it works offline and costs no download. Email attachments are generated on the server in Phase 4 | Accepted (2026-12-02) |
+| ADR-018 | **Counts-only shop analytics.** A sub-1 KB `track()` sends anonymous events (product view, add to cart, checkout start, order placed) that become daily counters (`analytics_daily`). No cookies, identifiers or IP addresses; Global Privacy Control respected (BR-39). No consent banner and no third-party script. Trade-off: conversion is computed from aggregate counts, not per-visitor journeys | Accepted (D10, 2026-12-02) |
+| ADR-019 | **No tailwind-merge in the app bundle; class names never conflict.** `cn()` is plain `clsx`. Components keep each CSS property in one place: variants own what used to be overridden (Button sizes set the font size; the box comes from compound variants), active and inactive states are either/or, responsive hiding uses `max-*:` variants, and overridable defaults (rounding, size, width, height, max width, min height, vertical padding) go through `withDefaults()` in `src/lib/utils.ts`, which drops a default when the caller sets the same family at the same variant. In development, `cn()` loads tailwind-merge (a dev dependency) and warns in the console about any class list that still conflicts. Saved 8.7 KB gzip on every public page after the React Router 8.5 security upgrade pushed Home to the 170 KB budget. Verified by a before/after screenshot comparison of every page and interactive state at 320, 360, 768 and 1280 px (P2B-16) | Accepted (Phase 2B, 2026-12-02) |
 
 ### 14.2 Phase 1 spikes
 

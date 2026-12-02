@@ -64,8 +64,10 @@ export function SiteHeader({
                   end={link.href === "/"}
                   className={({ isActive }) =>
                     cn(
-                      "rounded-full px-3.5 py-2 text-[0.9375rem] font-medium text-ink-700 transition-colors hover:bg-forest-50 hover:text-forest-900",
-                      isActive && "bg-forest-50 text-forest-900",
+                      "rounded-full px-3.5 py-2 text-[0.9375rem] font-medium transition-colors",
+                      isActive
+                        ? "bg-forest-50 text-forest-900"
+                        : "text-ink-700 hover:bg-forest-50 hover:text-forest-900",
                     )
                   }
                 >
@@ -84,12 +86,12 @@ export function SiteHeader({
             viewTransition
             to="/account"
             aria-label="My account"
-            className={cn(iconLink, "hidden sm:inline-flex")}
+            className={cn(iconLink, "max-sm:hidden")}
           >
             <User aria-hidden="true" className="size-5" strokeWidth={1.75} />
           </Link>
           {actions}
-          <Button asChild size="sm" className="ml-2 hidden lg:inline-flex">
+          <Button asChild size="sm" className="ml-2 max-lg:hidden">
             <Link viewTransition to={quote.href}>
               {quote.label} <ArrowRight aria-hidden="true" />
             </Link>

@@ -82,7 +82,8 @@ test.describe("foundation", () => {
   });
 
   test("unknown URLs show the 404 page and are not indexable", async ({ page }) => {
-    await page.goto("/no-such-page");
+    const response = await page.goto("/no-such-page");
+    expect(response?.status()).toBe(404); // SEO-01: a real 404, not a soft one
     await expect(
       page.getByRole("heading", { level: 1, name: "We couldn't find that page" }),
     ).toBeVisible();
@@ -113,10 +114,14 @@ test.describe("spike S1: pre-rendered and fallback product pages", () => {
     expect(html).not.toContain("Layers mash");
 
     const errors = trackPageErrors(page);
-    await page.goto("/products/layers-mash");
+    const response = await page.goto("/products/layers-mash");
+    // The section's 404.html is the SPA shell: the product renders in the browser, with a 404
+    // status until the publish hook's rebuild pre-renders it (SEO-01, ARCHITECTURE.md §11).
+    expect(response?.status()).toBe(404);
     await expect(page.getByRole("heading", { level: 1, name: "Layers mash" })).toBeVisible();
     await expect(page).toHaveTitle("Layers mash | PoultryHub Kenya");
-    expect(errors).toEqual([]);
+    // Chrome logs the document's 404 as a console error; anything else is a real problem.
+    expect(errors.filter((error) => !error.includes("status of 404"))).toEqual([]);
   });
 
   test("client navigation reaches both kinds of product page without a reload", async ({
@@ -169,8 +174,11 @@ test.describe("spike S3: static SEO resources", () => {
     const response = await request.get("/sitemap.xml");
     expect(response.headers()["content-type"]).toContain("application/xml");
     const xml = await response.text();
-    expect(xml.match(/<url>/g)).toHaveLength(41); // 12 static + 4 categories + 20 products + 5 posts
-    expect(xml).toContain("<loc>http://127.0.0.1:4173/products/layers-mash</loc>");
+    // 12 static + 4 categories + 19 products + 5 posts. Only pre-rendered pages are listed, so every
+    // URL answers 200; layers-mash stands in for a product published after the build (SEO-04).
+    expect(xml.match(/<url>/g)).toHaveLength(40);
+    expect(xml).toContain("<loc>http://127.0.0.1:4173/products/farm-fresh-eggs</loc>");
+    expect(xml).not.toContain("/products/layers-mash");
     expect(xml).not.toContain("/admin");
   });
 

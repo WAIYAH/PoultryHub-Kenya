@@ -1,6 +1,6 @@
 import { MessageCircleQuestion, ShoppingBag, Store, Truck } from "lucide-react";
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 
 import { PriceDisplay } from "@/components/shared/price-display";
 import { QuantitySelector } from "@/components/shared/quantity-selector";
@@ -19,6 +19,8 @@ import { useHydrated } from "@/lib/hooks/use-hydrated";
 import { absoluteUrl } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 import type { DeliveryZone, ProductDetail, ProductVariant } from "@/types/domain";
+
+import { VARIANT_PARAM } from "../../product-seo";
 
 import { VariantPicker } from "./variant-picker";
 
@@ -50,9 +52,17 @@ export function ProductPurchase({
 }) {
   const settings = useSiteSettings();
   const addToCart = useAddToCart();
+  const hydrated = useHydrated();
+  const [searchParams] = useSearchParams();
   const initial = product.variants.find((v) => v.isDefault) ?? product.variants[0];
-  const [variantId, setVariantId] = useState(initial?.id ?? "");
-  const variant = product.variants.find((v) => v.id === variantId) ?? initial;
+  // A link can open the page with a variant selected (`?variant=<sku>`, SEO-02). It applies only
+  // after hydration: the pre-rendered HTML always shows the default, and the two must match.
+  const linked = hydrated
+    ? product.variants.find((v) => v.sku === searchParams.get(VARIANT_PARAM))
+    : undefined;
+  // The shopper's own choice, once they make one.
+  const [variantId, setVariantId] = useState<string | null>(null);
+  const variant = product.variants.find((v) => v.id === variantId) ?? linked ?? initial;
   const [requested, setRequested] = useState(() =>
     initial ? (clampQuantity(initial.minOrderQty, ruleFor(initial)) ?? initial.minOrderQty) : 1,
   );

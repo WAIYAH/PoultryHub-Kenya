@@ -4,7 +4,10 @@ import type { BlogPost } from "@/types/domain";
 
 import { photo } from "./images";
 
-export const blogPosts: BlogPost[] = [
+/** A sample post; `updatedAt` defaults to `publishedAt` (not edited since). */
+type FixturePost = Omit<BlogPost, "updatedAt"> & { updatedAt?: string };
+
+const posts: FixturePost[] = [
   {
     slug: "brooder-checklist-day-old-chicks",
     title: "Preparing for day-old chicks: a brooder checklist",
@@ -182,3 +185,8 @@ Birds that stop eating, sit hunched, or have diarrhoea need attention. Call a ve
 Order [point-of-lay pullets](/products/point-of-lay-pullets) and [layers mash](/products/layers-mash).`,
   },
 ];
+
+export const blogPosts: BlogPost[] = posts.map((post) => ({
+  ...post,
+  updatedAt: post.updatedAt ?? post.publishedAt,
+}));

@@ -2,7 +2,7 @@
 
 An online shop and admin dashboard for a Kenyan poultry business. It sells eggs, chicks, live birds and farm supplies, takes M-Pesa payments, offers delivery or pick-up, and lets customers track their orders.
 
-> **Status (13 Oct 2026):** Phase 1 (foundation & design system) is **complete**. The app runs on sample data, with every route scaffolded and the design system in place. Phase 2 (the full customer-facing frontend) is next.
+> **Status (2 Dec 2026):** the customer-facing site is **complete on sample data** (Phase 2) and **hardened** (Phase 2B, after the 2 Dec 2026 audit in [PLAN §11](PLAN.md#11-change-record-audit-and-scope-change-2026-12-02)). Phase 2B covered patched dependencies with an audit in CI, security headers and a CSP, real 404s, richer structured data, an accurate sitemap, app icons, and layouts that work from 320 px. Both phases now wait for your sign-off (P2-18). After that comes **Phase 2C**: the full admin dashboard with analytics, reports and business documents, on sample data. The backend follows.
 
 ## What it will do
 
@@ -19,9 +19,11 @@ An online shop and admin dashboard for a Kenyan poultry business. It sells eggs,
 
 - A secure admin dashboard covering:
   - **Catalogue:** products and photos, stock (including mortality and breakage), promotions.
-  - **Sales:** orders, payments, customers, delivery zones.
+  - **Sales:** orders (including phone and WhatsApp orders), payments with a daily cash-up, customers, delivery zones.
+  - **Documents:** receipts, invoices, quotations, credit notes and delivery notes, printable on A4 or an 80 mm receipt printer.
+  - **Analytics & reports:** sales, products, customers, payments, losses and a privacy-friendly shop funnel; reports exported as CSV or PDF.
   - **Content:** website content and the blog.
-  - **Administration:** reports, staff roles, and an audit log of sensitive changes.
+  - **Administration:** staff roles, and an audit log of sensitive changes.
 
 ## Roadmap
 
@@ -29,10 +31,12 @@ An online shop and admin dashboard for a Kenyan poultry business. It sells eggs,
 |---|---|---|
 | 0 | Discovery & planning | ✅ Approved 2026-10-13 |
 | 1 | Foundation & design system | ✅ Complete 2026-10-13 |
-| 2 | Customer-facing frontend on mock data (approval gate) | Next |
+| 2 | Customer-facing frontend on mock data (approval gate) | ✅ Built; sign-off at the end of 2B |
+| 2B | Hardening: security, SEO, mobile | ✅ Built 2026-12-02; sign-off with Phase 2 |
+| 2C | Admin dashboard on mock data: operations, catalogue, analytics, reports, receipts and invoices (approval gate) | Next, after sign-off |
 | 3 | Supabase backend & authentication | Planned |
 | 4 | Orders, inventory, checkout & M-Pesa payments | Planned |
-| 5 | Admin dashboard | Planned |
+| 5 | Admin dashboard on real data | Planned |
 | 6 | Integration, security & testing | Planned |
 | 7 | Deployment & handover | Planned |
 
@@ -88,14 +92,15 @@ No environment file is needed while the app runs on sample data. When you do nee
 | Command | What it does |
 |---|---|
 | `pnpm dev` | Development server with hot reload |
-| `pnpm build` | Production build: public pages are pre-rendered into `build/client` |
-| `pnpm preview` | Serves `build/client` the way the production host will (SPA fallback, caching) on port 4173 |
+| `pnpm build` | Production build: public pages are pre-rendered into `build/client`, with the host's `_headers` and `_redirects` generated from the route config |
+| `pnpm preview` | Serves `build/client` the way the production host will (rewrites, security headers, caching, real 404s) on port 4173 |
 | `pnpm lint` / `pnpm format` | ESLint / Prettier |
 | `pnpm typecheck` | Route type generation + TypeScript |
 | `pnpm test` | Unit and component tests (Vitest) |
 | `pnpm test:e2e` | End-to-end and accessibility tests (Playwright + axe). First run: `pnpm exec playwright install chromium` |
 | `pnpm check:budget` | Fails if any public page's initial JavaScript exceeds 170 KB (gzip). Run after `pnpm build` |
 | `pnpm check` | Lint, types, unit tests, build and the bundle budget, in one go |
+| `pnpm images` / `pnpm icons` | Regenerate the sample photos (downloads the sources listed in `scripts/images/manifest.mjs`) / the app and touch icons (offline) |
 
 **Living style guide:** `/dev/design-system` in development and staging builds.
 
