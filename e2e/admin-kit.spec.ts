@@ -18,6 +18,12 @@ async function openKit(page: Page, query: string) {
   await expect(page).toHaveURL(new RegExp(`${KIT}\\?`));
 }
 
+/** "View the shop" in the profile menu: a link to another page, on phones and desktops alike. */
+async function leaveForTheShop(page: Page) {
+  await page.getByRole("button", { name: /^Account: / }).click();
+  await page.getByRole("menuitem", { name: "View the shop" }).click();
+}
+
 test.describe("admin UI kit", () => {
   for (const [template, heading] of [
     ["dashboard", "Overview"],
@@ -109,7 +115,7 @@ test.describe("admin UI kit", () => {
     await page.getByLabel("Product name").fill("Kienyeji layers, 20 weeks");
     await expect(page.getByText("Unsaved changes")).toBeVisible();
 
-    await page.getByRole("link", { name: "View site" }).click();
+    await leaveForTheShop(page);
     const dialog = page.getByRole("alertdialog", { name: "Leave without saving?" });
     await expect(dialog).toBeVisible();
     await dialog.getByRole("button", { name: "Stay on this page" }).click();
@@ -118,7 +124,7 @@ test.describe("admin UI kit", () => {
 
     await page.getByRole("button", { name: "Discard" }).click();
     await expect(page.getByText("All changes saved")).toBeVisible();
-    await page.getByRole("link", { name: "View site" }).click();
+    await leaveForTheShop(page);
     await expect(page).toHaveURL(/\/$/);
   });
 });

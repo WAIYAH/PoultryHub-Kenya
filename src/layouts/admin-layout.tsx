@@ -1,9 +1,10 @@
-import { Link, Outlet, redirect } from "react-router";
+import { Outlet, redirect } from "react-router";
 
 import {
   AdminGate,
   AdminPageAccess,
   AdminShell,
+  AdminTopbar,
   adminRoleOf,
   navFor,
   useAdminRole,
@@ -31,17 +32,7 @@ export async function clientLoader({ request }: Route.ClientLoaderArgs) {
 function AdminChrome() {
   const role = useAdminRole();
   return (
-    <AdminShell
-      groups={navFor(role)}
-      topbar={
-        <div className="flex items-center justify-between gap-3">
-          <p className="truncate text-sm font-semibold text-ink-700">PoultryHub admin</p>
-          <Link to="/" className="text-sm font-semibold text-forest-700 hover:underline">
-            View site
-          </Link>
-        </div>
-      }
-    >
+    <AdminShell groups={navFor(role)} topbar={<AdminTopbar role={role} />}>
       <AdminPageAccess>
         <Outlet />
       </AdminPageAccess>

@@ -117,7 +117,7 @@ Findings behind each task: [PLAN §11.1](PLAN.md#111-audit-findings). Branch `ph
 
 ## Phase 2C: Admin dashboard on mock data 🔒
 
-> **Paused 2026-12-02** on branch `phase/2c-admin` (committed, not pushed). C1 so far: P2C-01 to P2C-05 done; `pnpm check` passes (336 unit tests); E2E for the admin guard and routes passed before P2C-05 (126 passed). **Resume:** run `pnpm test:e2e` once (P2C-05 changed the build config) → P2C-06 dependencies: add `cmdk` 1.1.1 (its Radix ranges dedupe with `radix-ui` 1.8.1); recommended not to add `@tanstack/react-table` (now v9, new API; lists are paged by the service, so a small typed DataTable is enough) or `date-fns` + `@date-fns/tz` (EAT is a fixed UTC+3; extend `src/domain/dates.ts`); decide recharts 3 (pulls Redux Toolkit, Immer, d3) vs hand-drawn SVG charts when building ChartCard; record the outcome as an ADR → P2C-07 UI kit → P2C-08 shell (topbar, notifications bell, command palette, demo role switch, breadcrumbs) → C1 pull request.
+> **Status 2026-12-04:** C1 (P2C-01 to P2C-08) is complete on branch `phase/2c-admin` and goes up as the C1 pull request. Next: C2 (operations), starting with P2C-09.
 
 Branch `phase/2c-admin`. One pull request per milestone. Design: [ARCHITECTURE ADR-016 to ADR-018](ARCHITECTURE.md#141-adr-log), [DATABASE §16](DATABASE.md#16-documents--analytics-added-2026-12-02), [DESIGN_SYSTEM §9.6](DESIGN_SYSTEM.md#96-admin-patterns-added-2026-12-02).
 
@@ -135,7 +135,13 @@ Branch `phase/2c-admin`. One pull request per milestone. Design: [ARCHITECTURE A
   - **Review page:** `/admin/ui-kit` (development and staging builds only) shows the dashboard, list, detail and form templates on its own SAMPLE orders; reviewed at 360, 768 and 1280 px with no console warnings and no sideways scroll
   - **Tests:** unit tests for URL state, date ranges, change maths and CSV; DataTable component tests; `e2e/admin-kit.spec.ts` (each template on phone and desktop with axe, plus filters, saved views, selection, date range, reason dialog and unsaved-changes guard)
   - **Bundle finding:** admin chunks count toward the common-chunk share threshold, so the kit first put Radix Dialog on every public page (+13 KB). Overlays and form controls now never join that chunk (ADR-015, `vite.config.ts`), and admin-only date ranges moved out of `dates.ts`. Public pages end **+0.3 to +0.7 KB** against P2C-06 (two shared icons: `chevron-left` joined the common chunk, `calendar-days` split out of Home). Open item for C6: count only public chunks toward the share, so admin pages can't move public code at all
-- [ ] **P2C-08** Shell: topbar (search, notifications, profile, role badge, demo role switch), breadcrumbs, collapsible sidebar, command palette and shortcuts (ADM-01, ADM-29); page templates reviewed at 360, 768 and 1280 px
+- [x] **P2C-08** Shell (ADM-01, ADM-17, ADM-29):
+  - **Top bar:** breadcrumbs from the navigation (phones show the current page only), a search button, the notification bell, and a profile menu with the role badge, "View the shop", keyboard shortcuts, the demo role switch (demo builds only: signs in as the other demo team member and clears the admin cache) and sign-out
+  - **Sidebar:** folds into an icon rail with tooltips on desktop, remembered per device; the menu sheet on phones and tablets is unchanged
+  - **Command palette** (`cmdk`, its own dialog so no class overrides): Ctrl/⌘+K or `/`; Orders, Customers and Products from the search service, then Pages and Actions, each limited to what the role may open; loaded in the background once the admin is idle
+  - **Shortcuts:** `?` lists them; `g` then a letter goes to a module (only modules the role may open); single keys never fire while typing. Logic in `src/features/admin/shell.ts`, with tests
+  - **Bell:** unread count, items grouped by type, "Mark all as seen", polls every 60 s (`adminQueries`, everything under `["admin"]`)
+  - **Verified:** templates reviewed at 360, 768 and 1280 px (P2C-07) and the shell at the same widths with no console warnings or sideways scroll; `e2e/admin-shell.spec.ts` (breadcrumbs, palette from the keyboard with axe while open, shortcuts, bell, role switch, sidebar)
 
 **C2: Operations**
 - [ ] **P2C-09** Overview: DATABASE §15 KPIs with period comparison, sales trend, best sellers, recent activity, "needs attention" queue; no revenue for staff (ADM-02)

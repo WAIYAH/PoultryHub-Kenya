@@ -104,6 +104,8 @@ No environment file is needed while the app runs on sample data. When you do nee
 
 **Living style guide:** `/dev/design-system` in development and staging builds.
 
+**Admin dashboard (sample data):** open `/admin` and choose **Use the demo owner** or **Use the demo staff** on the sign-in page. `/admin/ui-kit` shows the admin page templates in development and staging builds. In the admin, Ctrl+K (⌘K) opens search and commands, and `?` lists the keyboard shortcuts.
+
 ## How we work
 
 - **Branches:** one per phase (`phase/<number>-<name>`), merged into `main` through pull requests.

@@ -3,6 +3,10 @@
 export { accessFor, adminRoleOf, canSeeRevenue, type AdminAccess, type AdminRole } from "./access";
 export { AdminGate, AdminPageAccess, useAdminAccess, useAdminRole } from "./components/admin-gate";
 export { AdminShell } from "./components/admin-shell";
+export { AdminTopbar, RoleBadge } from "./components/admin-topbar";
+export { NotificationBell } from "./components/notification-bell";
+export { adminKeys, adminQueries } from "./queries";
+export { adminCrumbs, type Crumb } from "./shell";
 export { ADMIN_NAV, navFor, type AdminNavGroup, type AdminNavItem } from "./navigation";
 
 // UI kit (P2C-07, DESIGN_SYSTEM.md §9.6). Charts come only through ./components/lazy-charts, so
