@@ -2,7 +2,7 @@
 
 An online shop and admin dashboard for a Kenyan poultry business. It sells eggs, chicks, live birds and farm supplies, takes M-Pesa payments, offers delivery or pick-up, and lets customers track their orders.
 
-> **Status (2 Dec 2026):** the customer-facing site is **complete on sample data** (Phase 2) and **hardened** (Phase 2B, after the 2 Dec 2026 audit in [PLAN §11](PLAN.md#11-change-record-audit-and-scope-change-2026-12-02)). Phase 2B covered patched dependencies with an audit in CI, security headers and a CSP, real 404s, richer structured data, an accurate sitemap, app icons, and layouts that work from 320 px. Both phases now wait for your sign-off (P2-18). After that comes **Phase 2C**: the full admin dashboard with analytics, reports and business documents, on sample data. The backend follows.
+> **Status (2 Dec 2026):** the customer-facing site is **complete on sample data** (Phase 2) and **hardened** (Phase 2B, after the 2 Dec 2026 audit in [PLAN §11](PLAN.md#11-change-record-audit-and-scope-change-2026-12-02)). Phase 2B covered patched dependencies with an audit in CI, security headers and a CSP, real 404s, richer structured data, an accurate sitemap, app icons, and layouts that work from 320 px. Both were approved on 2 Dec 2026. **Phase 2C** is in progress: the full admin dashboard with analytics, reports and business documents, on sample data. The backend follows.
 
 ## What it will do
 
@@ -31,9 +31,9 @@ An online shop and admin dashboard for a Kenyan poultry business. It sells eggs,
 |---|---|---|
 | 0 | Discovery & planning | ✅ Approved 2026-10-13 |
 | 1 | Foundation & design system | ✅ Complete 2026-10-13 |
-| 2 | Customer-facing frontend on mock data (approval gate) | ✅ Built; sign-off at the end of 2B |
-| 2B | Hardening: security, SEO, mobile | ✅ Built 2026-12-02; sign-off with Phase 2 |
-| 2C | Admin dashboard on mock data: operations, catalogue, analytics, reports, receipts and invoices (approval gate) | Next, after sign-off |
+| 2 | Customer-facing frontend on mock data (approval gate) | ✅ Approved 2026-12-02 |
+| 2B | Hardening: security, SEO, mobile | ✅ Approved 2026-12-02 |
+| 2C | Admin dashboard on mock data: operations, catalogue, analytics, reports, receipts and invoices (approval gate) | In progress |
 | 3 | Supabase backend & authentication | Planned |
 | 4 | Orders, inventory, checkout & M-Pesa payments | Planned |
 | 5 | Admin dashboard on real data | Planned |
@@ -103,6 +103,8 @@ No environment file is needed while the app runs on sample data. When you do nee
 | `pnpm images` / `pnpm icons` | Regenerate the sample photos (downloads the sources listed in `scripts/images/manifest.mjs`) / the app and touch icons (offline) |
 
 **Living style guide:** `/dev/design-system` in development and staging builds.
+
+**Admin dashboard (sample data):** open `/admin` and choose **Use the demo owner** or **Use the demo staff** on the sign-in page. `/admin/ui-kit` shows the admin page templates in development and staging builds. In the admin, Ctrl+K (⌘K) opens search and commands, and `?` lists the keyboard shortcuts.
 
 ## How we work
 

@@ -20,7 +20,9 @@ type Listener = (session: Session | null) => void;
 const listeners = new Set<Listener>();
 
 function toSession(user: FixtureUser): Session {
-  return { user: { id: user.id, email: user.email, fullName: user.fullName } };
+  return {
+    user: { id: user.id, email: user.email, fullName: user.fullName, roles: [...user.roles] },
+  };
 }
 
 export function sessionFrom(state: DemoState): Session | null {
@@ -97,6 +99,8 @@ export function createMockAuthService(): AuthService {
           marketingOptIn: input.marketingOptIn,
           confirmed: false,
           addresses: [],
+          roles: [], // self sign-up never grants a role (BR-33)
+          createdAt: new Date().toISOString(),
         };
         state.users.push(user);
         const code = issueCode(state, user.id);

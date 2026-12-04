@@ -61,3 +61,22 @@ export async function expectNoHorizontalScroll(page: Page): Promise<void> {
   });
   expect(widerFixed).toEqual([]);
 }
+
+const DEMO_SHORTCUT = {
+  customer: "Use the demo account",
+  owner: "Use the demo owner",
+  staff: "Use the demo staff",
+} as const;
+
+/** Signs in with one of the demo accounts' shortcuts on the sign-in page (demo builds only). */
+export async function signInAsDemo(
+  page: Page,
+  who: keyof typeof DEMO_SHORTCUT,
+  next?: string,
+): Promise<void> {
+  await page.goto(next ? `/auth/sign-in?next=${encodeURIComponent(next)}` : "/auth/sign-in");
+  await waitForHydration(page);
+  await page.getByRole("button", { name: DEMO_SHORTCUT[who] }).click();
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.waitForURL((url) => !url.pathname.startsWith("/auth/"));
+}

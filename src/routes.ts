@@ -60,6 +60,7 @@ export default [
     layout("layouts/admin-layout.tsx", [
       index(PLACEHOLDER, { id: "admin-overview" }),
       page("orders", "admin-orders"),
+      page("orders/new", "admin-order-new"),
       page("orders/:orderNumber", "admin-order"),
       page("products", "admin-products"),
       page("products/new", "admin-product-new"),
@@ -81,10 +82,19 @@ export default [
       page("blog/new", "admin-blog-new"),
       page("blog/:postId", "admin-blog-post"),
       page("messages", "admin-messages"),
+      page("analytics", "admin-analytics"),
       page("reports", "admin-reports"),
+      page("reports/:reportId", "admin-report"),
+      page("documents", "admin-documents"),
+      page("documents/:documentId", "admin-document"),
+      page("quotes", "admin-quotes"),
+      page("quotes/new", "admin-quote-new"),
+      page("quotes/:quoteId", "admin-quote"),
       page("settings", "admin-settings"),
       page("settings/team", "admin-team"),
       page("audit-log", "admin-audit-log"),
+      // The admin UI kit on SAMPLE data, for reviewing the page templates (P2C-07).
+      ...(includeDesignSystem ? [route("ui-kit", "routes/admin/ui-kit.tsx")] : []),
     ]),
   ]),
 

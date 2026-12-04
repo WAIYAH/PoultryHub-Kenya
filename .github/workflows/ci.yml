@@ -43,7 +43,7 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
-      - name: Bundle budget (NFR-PERF-3)
+      - name: Bundle budget and admin isolation (NFR-PERF-3, R16)
         run: node scripts/check-bundle-budget.mjs
       - name: No secrets in the client bundle (NFR-SEC-2)
         run: |
