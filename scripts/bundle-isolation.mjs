@@ -12,9 +12,12 @@ import path from "node:path";
 export const ADMIN_SOURCE =
   /[\\/]src[\\/](features[\\/]admin[\\/]|services[\\/](admin\.ts|admin-contracts\.ts|mock[\\/]admin[\\/])|mocks[\\/]fixtures[\\/]history\.ts|layouts[\\/]admin-layout\.tsx|routes[\\/]admin[\\/])/;
 
-/** Libraries only the admin may use (charts, tables, command palette), wherever imported from. */
+/**
+ * Libraries only the admin may use (charts, command palette), wherever imported from. Their own
+ * dependencies (Redux Toolkit, Immer and others under recharts) are admin-only through the graph.
+ */
 export const ADMIN_LIBRARIES =
-  /[\\/]node_modules[\\/](.*[\\/])?(recharts|cmdk|victory-vendor|d3-[a-z-]+|@tanstack[\\/](react-)?table)[\\/]/;
+  /[\\/]node_modules[\\/](.*[\\/])?(recharts|cmdk|victory-vendor|d3-[a-z-]+)[\\/]/;
 
 const NODE_MODULES = /[\\/]node_modules[\\/]/;
 const REEXPORT = /export\s*(\*|\{[^}]*\})\s*from\s*["']/;

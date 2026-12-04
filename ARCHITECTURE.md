@@ -80,12 +80,12 @@ Versions were checked against the npm registry on **2026-10-13**. They will be p
 | Server state | `@tanstack/react-query` | 5.104.x | Caching, retries, background revalidation, polling |
 | Forms | `react-hook-form`, `@hookform/resolvers`, `zod` | 7.90.x / 5.9.x / 4.6.x | Typed forms. The same Zod schemas validate Edge Function input |
 | Client state | `zustand` | 5.0.x | The persisted cart, and almost nothing else |
-| Dates | `date-fns` (+ `@date-fns/tz`, version checked at install) | 4.4.x | Formatting, and EAT day boundaries in reports |
+| Dates | `Intl.DateTimeFormat` (no library) | — | Formatting in `Africa/Nairobi`, and EAT day ranges for reports in `src/domain/dates.ts`. EAT is a fixed UTC+3 with no daylight saving, so `date-fns` + `@date-fns/tz` were dropped in Phase 2C (ADR-020) |
 | Backend SDK | `@supabase/supabase-js` | 2.117.x | Official client |
 | Backend tooling | `supabase` (CLI, dev dependency) | 2.120.x | Local stack (Docker), migrations, type generation, function serving, pgTAP |
 | Toasts | `sonner` | 2.0.x | shadcn's toast component |
 | Markdown | `marked` | 18.0.x | Blog posts and policies. Parsed in the pre-render loaders into a JSON tree that `Prose` renders as plain React elements, so no parser ships to public pages (`react-markdown` would add ~35 KB, NFR-PERF-3). The browser loads it only for posts published after the build. **No raw HTML** (dropped) |
-| Admin only | `@tanstack/react-table`, `recharts`, `cmdk` | 9.3.x / 3.10.x / checked at install | Data tables, charts and the command palette (ADM-29). Lazy-loaded, never in public bundles (enforced by the budget script, R16). Versions are re-checked on npm when installed in Phase 2C |
+| Admin only | `recharts` (+ its `react-is` peer), `cmdk` | 3.11.3 (`react-is` 19.3.0, matching React) / 1.1.1 | Charts and the command palette (ADM-29). Loaded only by admin code, never in public bundles (enforced by the build's isolation check and the budget script, R16). Installed 2026-12-04 (ADR-020). Data tables are our own typed `DataTable`, not `@tanstack/react-table` |
 | Fonts | `@fontsource-variable/plus-jakarta-sans` | 5.3.x | Self-hosted variable font. No third-party font request |
 | Unit / component tests | `vitest`, `@testing-library/react`, `@testing-library/user-event`, `@testing-library/jest-dom`, `jsdom` | 5.0.x / 16.3.x / 14.6.x / 7.0.x / 30.x | Fast tests that share Vite's transform pipeline |
 | E2E tests | `@playwright/test`, `@axe-core/playwright` | 1.64.x / 4.13.x | Cross-browser flows plus accessibility scans |
@@ -425,7 +425,7 @@ All four set `verify_jwt = false` deliberately. The new publishable and secret k
 ## 10. Performance strategy
 
 - **Static and cached:** pre-rendered HTML and hashed assets are cached on the CDN; hashed files are cached for a year as immutable.
-- **Code splitting:** per route automatically. Admin, `recharts` and `@tanstack/react-table` load only under `/admin`.
+- **Code splitting:** per route automatically. Admin code, `recharts` and `cmdk` load only under `/admin`; charts load only when a chart is shown (ADR-020).
 - **Lean animation:** `LazyMotion` + `domAnimation` with `m` components (about 15 KB instead of the full bundle). CSS handles simple hovers and transitions.
 - **Images:**
   - **Responsive:** `srcset`/`sizes` from 480/960/1600 px variants; WebP, with AVIF for the hero.
@@ -505,6 +505,7 @@ All four set `verify_jwt = false` deliberately. The new publishable and secret k
 | ADR-017 | **Documents are print-first HTML snapshots.** Receipts, invoices, quotations, credit notes and delivery notes are immutable snapshots with gapless numbers per type per year (BR-35 to BR-37), rendered as HTML with `@page` rules for A4 and 80 mm thermal paper, and saved as PDF by the browser. No PDF library in the client: it works offline and costs no download. Email attachments are generated on the server in Phase 4 | Accepted (2026-12-02) |
 | ADR-018 | **Counts-only shop analytics.** A sub-1 KB `track()` sends anonymous events (product view, add to cart, checkout start, order placed) that become daily counters (`analytics_daily`). No cookies, identifiers or IP addresses; Global Privacy Control respected (BR-39). No consent banner and no third-party script. Trade-off: conversion is computed from aggregate counts, not per-visitor journeys | Accepted (D10, 2026-12-02) |
 | ADR-019 | **No tailwind-merge in the app bundle; class names never conflict.** `cn()` is plain `clsx`. Components keep each CSS property in one place: variants own what used to be overridden (Button sizes set the font size; the box comes from compound variants), active and inactive states are either/or, responsive hiding uses `max-*:` variants, and overridable defaults (rounding, size, width, height, max width, min height, vertical padding) go through `withDefaults()` in `src/lib/utils.ts`, which drops a default when the caller sets the same family at the same variant. In development, `cn()` loads tailwind-merge (a dev dependency) and warns in the console about any class list that still conflicts. Saved 8.7 KB gzip on every public page after the React Router 8.5 security upgrade pushed Home to the 170 KB budget. Verified by a before/after screenshot comparison of every page and interactive state at 320, 360, 768 and 1280 px (P2B-16) | Accepted (Phase 2B, 2026-12-02) |
+| ADR-020 | **Admin libraries (P2C-06).** Added `recharts` 3.11.3 for charts and `cmdk` 1.1.1 for the command palette (its Radix dependencies dedupe with `radix-ui` 1.8.1). **Not added:** `@tanstack/react-table` (v9 is a new API, and admin lists are paged, sorted and filtered by the services, so a small typed `DataTable` covers columns, selection and phone cards) and `date-fns` + `@date-fns/tz` (EAT is a fixed UTC+3, so EAT day ranges are tested calendar arithmetic in `src/domain/dates.ts`). Trade-offs: recharts brings Redux Toolkit, Immer and d3 modules into the admin's chart chunk, which loads only when a chart is shown (never with the table view or on public pages); KPI sparklines are small inline SVGs so the KPI row doesn't wait for it. The own DataTable means we maintain its sorting, selection and keyboard behaviour | Accepted (2026-12-04) |
 
 ### 14.2 Phase 1 spikes
 
