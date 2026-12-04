@@ -27,14 +27,17 @@ const COMMON_CHUNK =
   /[\\/](src[\\/](domain|lib|config|components[\\/](layout|shared|ui))|node_modules[\\/].*(lucide-react|@tanstack))[\\/]/;
 const COMMON_MIN_ROUTES = 6;
 
-// The share count includes the client-only sign-in, account and checkout pages, so code that only
-// forms use (fields, mutations, idempotency keys) would otherwise reach the common chunk and every
-// public page with it. It stays out and is split as usual. (A group of its own doesn't work: a
-// group takes its modules' dependencies too, and React with them.)
-const FORMS_ONLY =
-  /[\\/](src[\\/](components[\\/](shared[\\/]form-field|ui[\\/](input|textarea))|lib[\\/]ids|domain[\\/]email)\.tsx?$|node_modules[\\/].*@tanstack[\\/](query-core[\\/].*[\\/]mutationObserver|react-query[\\/].*[\\/]useMutation)\.js$)/;
+// Kept out of the common chunk however many chunks share them, and split as usual. (A group of
+// their own doesn't work: a group takes its modules' dependencies too, and React with them.)
+// - Form code (fields, mutations, idempotency keys): the share count includes the client-only
+//   sign-in, account and checkout pages, which would otherwise put it on every public page.
+// - Overlays and form controls (sheets, dialogs, popovers, menus, checkboxes, switches): public
+//   pages open them on demand (ADR-015). Admin chunks count toward the share too, so one more admin
+//   page using a sheet put Radix Dialog on every public page (+13 KB gzip, P2C-07).
+const NOT_COMMON =
+  /[\\/](src[\\/](components[\\/](shared[\\/]form-field|ui[\\/](input|textarea|checkbox|switch|radio-group|select|sheet|dialog|alert-dialog|popover|dropdown-menu|tooltip))|lib[\\/]ids|domain[\\/]email)\.tsx?$|node_modules[\\/].*@tanstack[\\/](query-core[\\/].*[\\/]mutationObserver|react-query[\\/].*[\\/]useMutation)\.js$)/;
 
-const inCommonChunk = (id: string) => COMMON_CHUNK.test(id) && !FORMS_ONLY.test(id);
+const inCommonChunk = (id: string) => COMMON_CHUNK.test(id) && !NOT_COMMON.test(id);
 
 // One graph walk per chunking pass, shared by every module the pass asks about.
 const adminOnlyChecks = new WeakMap<object, (id: string) => boolean>();

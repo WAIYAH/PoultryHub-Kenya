@@ -93,6 +93,8 @@ export default [
       page("settings", "admin-settings"),
       page("settings/team", "admin-team"),
       page("audit-log", "admin-audit-log"),
+      // The admin UI kit on SAMPLE data, for reviewing the page templates (P2C-07).
+      ...(includeDesignSystem ? [route("ui-kit", "routes/admin/ui-kit.tsx")] : []),
     ]),
   ]),
 
