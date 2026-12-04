@@ -10,10 +10,15 @@ import {
 // The admin shell (P2C-08, ADM-01, ADM-17, ADM-29): breadcrumbs, the command palette and
 // shortcuts, the notification bell, the demo role switch and the collapsible sidebar.
 
-/** Signs in and waits for the shell, whose keyboard listener must be there before keys are pressed. */
+/**
+ * Signs in and waits until the page has settled: the shell (whose keyboard listener must exist
+ * before keys are pressed) and the route announcer moving focus to the heading, which would
+ * otherwise close a menu opened in the same instant.
+ */
 async function openAdmin(page: Page, path = "/admin") {
   await signInAsDemo(page, "owner", path);
   await expect(page.getByRole("button", { name: /^Notifications/ })).toBeVisible();
+  await expect(page.locator("main h1")).toBeFocused();
 }
 
 test.describe("admin shell", () => {
@@ -46,6 +51,8 @@ test.describe("admin shell", () => {
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/\/admin\/orders\/PH0100\d+$/);
     await expect(palette).toBeHidden();
+    // The route announcer moves focus to the new page's heading 60 ms after navigating.
+    await expect(page.locator("main h1")).toBeFocused();
 
     await page.keyboard.press("/");
     await expect(input).toBeFocused();
@@ -83,7 +90,7 @@ test.describe("admin shell", () => {
   });
 
   test("the demo role switch shows what staff can open", async ({ page, isMobile }) => {
-    await signInAsDemo(page, "owner", "/admin/customers");
+    await openAdmin(page, "/admin/customers");
     await page.getByRole("button", { name: /^Account: .*, Owner$/ }).click();
     await page.getByRole("menuitem", { name: "Switch to the demo staff" }).click();
 
